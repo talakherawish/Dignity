@@ -1,5 +1,5 @@
-import { BookOpen, Database, Facebook, Mail, Send, X, Youtube } from "lucide-react";
-import { useEffect, useState } from "react";
+import { ExternalLink, Facebook, Mail, Send, X, Youtube } from "lucide-react";
+import { Fragment, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { subscribeToMailingList } from "@/lib/payload";
@@ -12,12 +12,27 @@ const PHONE_TEL_HREF = "tel:+97222982169";
 
 const ADDRESS_MAP_LINK = "https://maps.app.goo.gl/XhiS7J5itvxw3mGy9";
 
-const RESOURCES = [
-  { key: "footer.studying" as const, to: "/information/readings" as const, Icon: BookOpen },
-  { key: "footer.databases" as const, to: "/information/databases" as const, Icon: Database },
+// The footer's one link line: the two resource pages first, then the legal
+// pages. Both resource pages also sit in the header's Information menu, so
+// these are a convenience rather than the only way in.
+const FOOTER_LINKS = [
+  { key: "footer.studying" as const, to: "/information/readings" as const },
+  { key: "footer.databases" as const, to: "/information/databases" as const },
+  { key: "footer.disclaimer" as const, to: "/disclaimer" as const },
+  { key: "footer.privacy" as const, to: "/privacy" as const },
 ] as const;
 
 const EMPTY_SUBSCRIBE_FORM = { firstName: "", lastName: "", email: "", phone: "" };
+
+// The one piece of punctuation holding the compact lines together, in place
+// of the rules and borders the old footer used to separate things with.
+function Separator() {
+  return (
+    <span aria-hidden="true" className="text-white/25">
+      ·
+    </span>
+  );
+}
 
 export function SiteFooter() {
   const { t, isArabic } = useLanguage();
@@ -65,99 +80,78 @@ export function SiteFooter() {
         }}
       />
 
-      {/* Mobile is one centered column: the two blocks below sit side by side
-          from sm: up, but stacked on a phone a left-aligned contact block
-          followed by a centered bottom bar reads as two different footers.
-          Centring the stack (and separating the blocks with a hairline, since
-          a gap alone doesn't say "new section" in a single column) makes the
-          whole thing read as one. Everything reverts at sm:. */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-7 grid gap-x-8 gap-y-6 sm:gap-y-7 sm:grid-cols-2">
-        {/* The mark heads the footer the way the Muwatin conference footer
-            opens, centred at every width -- over the single phone column, and
-            over both desktop columns, which it spans. Centred rather than set
-            to the leading edge, so it reads as the footer's own masthead
-            instead of as a second copy of the header lockup.
+      {/* One band, not four. The footer used to run a centred logo, then two
+          headed columns (Contact, Subscribe), then a ruled bottom bar of
+          copyright, bordered resource chips and legal links -- a lot of
+          chrome, and three horizontal rules, for what is really three things:
+          whose site this is, how to reach us, and the small print. It now
+          sits on a single row: mark and address at the leading edge, socials,
+          copyright and link line at the trailing edge. The uppercase column
+          headings, the subscribe blurb and the chip borders went with it,
+          which is most of the height saved.
 
-            Slightly smaller on desktop (210px against the header's ~246px) so
-            the two don't read as the same element printed twice down a page. */}
-        <img
-          src={logoWhite}
-          alt="Dignity Initiative — Birzeit University"
-          width={1200}
-          height={492}
-          className="mx-auto mb-1 h-auto w-full max-w-[240px] sm:col-span-2 sm:mb-0 sm:max-w-[210px]"
-        />
-
-        {/* Contact */}
-        <div className="text-center sm:text-start">
-          <h4 className="text-[11px] uppercase tracking-[0.18em] font-semibold text-white/35 mb-3">
-            {t("footer.contact")}
-          </h4>
-          <address className="not-italic text-xs text-white/60 flex flex-col items-center gap-y-3 sm:flex-row sm:flex-wrap sm:items-start sm:gap-x-10 sm:gap-y-1">
+          The row only starts at md: -- the two groups together need about
+          950px before they stop crowding each other, so below that it stays
+          one centred column, in the order mark, address, actions, small
+          print. */}
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-7 px-4 py-8 text-center md:flex-row md:items-center md:justify-between md:gap-10 md:px-6 md:py-6 md:text-start lg:px-8">
+        {/* Who, and where */}
+        <div className="flex flex-col items-center gap-4 md:flex-row md:items-center md:gap-6">
+          {/* Reversed lockup, smaller than the header's ~246px so the two
+              don't read as the same element printed twice down the page. */}
+          <img
+            src={logoWhite}
+            alt="Dignity Initiative — Birzeit University"
+            width={1200}
+            height={492}
+            className="h-auto w-full max-w-[220px] shrink-0 md:max-w-[176px]"
+          />
+          {/* Three lines: name, address, means of contact. Every string here
+              comes from Payload, so no length is guaranteed -- each segment
+              is kept nowrap so a line that does outgrow its column breaks
+              between segments rather than mid-address or mid-number. */}
+          <address className="not-italic flex flex-col gap-1.5 text-xs leading-normal text-white/60 md:gap-1">
             <a
               href={ADDRESS_MAP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="block space-y-1 hover:text-[color:var(--brand-magenta)] transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 font-semibold text-white/80 transition-colors hover:text-[color:var(--brand-magenta)] md:justify-start"
             >
-              <p className="text-[13px] font-semibold text-white/75 sm:text-xs">
-                {t("footer.university")}
-              </p>
-              {/* Street and postal lines share a row instead of stacking, so
-                  the block is two lines rather than three. Both strings come
-                  from Payload, so no length is guaranteed here -- each is kept
-                  nowrap so that if the pair does outgrow the column they break
-                  between the two parts rather than mid-address. */}
-              <p>
-                <span className="whitespace-nowrap">{t("footer.pobox")}</span>
-                <span aria-hidden="true" className="mx-2 text-white/25">
-                  ·
-                </span>
-                <span className="whitespace-nowrap">{t("footer.zip")}</span>
-              </p>
+              {t("footer.university")}
+              <ExternalLink className="h-3 w-3 shrink-0 text-white/35" aria-hidden="true" />
             </a>
-            <div className="space-y-1">
-              {/* Phone + fax share a row — they're short, and it keeps the block
-                  compact. Centred on mobile, where the row is the full column
-                  width and would otherwise drift to the leading edge. */}
-              <p className="flex flex-wrap justify-center gap-x-3 sm:justify-start">
-                <a
-                  href={PHONE_TEL_HREF}
-                  className="hover:text-[color:var(--brand-magenta)] transition-colors"
-                >
-                  {t("footer.phone")}
-                </a>
-                <span>{t("footer.fax")}</span>
-              </p>
+            <p className="flex flex-wrap justify-center gap-x-2 md:justify-start">
+              <span className="whitespace-nowrap">{t("footer.pobox")}</span>
+              <Separator />
+              <span className="whitespace-nowrap">{t("footer.zip")}</span>
+            </p>
+            <p className="flex flex-wrap justify-center gap-x-2 md:justify-start">
+              <a
+                href={PHONE_TEL_HREF}
+                className="whitespace-nowrap transition-colors hover:text-[color:var(--brand-magenta)]"
+              >
+                {t("footer.phone")}
+              </a>
+              <Separator />
+              <span className="whitespace-nowrap">{t("footer.fax")}</span>
+              <Separator />
               <a
                 href="mailto:Dignity@birzeit.edu"
-                className="block hover:text-[color:var(--brand-magenta)] transition-colors"
+                className="whitespace-nowrap transition-colors hover:text-[color:var(--brand-magenta)]"
               >
                 {t("footer.email")}
               </a>
-            </div>
+            </p>
           </address>
         </div>
 
-        {/* Stay in touch — subscribe + socials */}
-        <div className="border-t border-white/10 pt-6 text-center sm:border-t-0 sm:pt-0 sm:text-start">
-          <h4 className="text-[11px] uppercase tracking-[0.18em] font-semibold text-white/35 mb-3">
-            {t("footer.subscribe")}
-          </h4>
-          {/* No max-width on a phone: the column is already only ~343px, and
-              capping it at max-w-xs (320px) was pushing the last word of the
-              Arabic line onto a second row for the sake of 23px. The cap
-              stays from sm: up, where the column is wide enough that an
-              uncapped line would run to an unreadable measure. */}
-          <p className="text-xs text-white/55 leading-relaxed max-w-none mx-auto mb-4 sm:max-w-xs sm:mx-0 sm:mb-3">
-            {t("footer.subscribe.desc")}
-          </p>
-          {/* flex-col-reverse on mobile: the socials come first in the DOM (they
-              read as a quieter list beside the button at desktop widths), but
+        {/* Actions, with the small print under them */}
+        <div className="flex flex-col items-center gap-4 md:items-end md:gap-3">
+          {/* flex-col-reverse below sm: the socials come first in the DOM, but
               stacked on a phone the Subscribe call to action belongs above
-              them, not buried under a row of icons. */}
-          <div className="flex flex-col-reverse items-center gap-4 sm:flex-row">
-            <div className="flex items-center gap-3 sm:gap-2">
+              them rather than buried under a row of icons. */}
+          <div className="flex w-full flex-col-reverse items-center gap-3 sm:w-auto sm:flex-row sm:gap-2.5">
+            <div className="flex items-center gap-2.5">
               {[
                 {
                   Icon: Facebook,
@@ -178,88 +172,43 @@ export function SiteFooter() {
                   {...(href.startsWith("http")
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/15 text-white/45 hover:text-white hover:border-white/35 transition-all sm:h-8 sm:w-8"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white/80 transition-colors hover:border-white/60 hover:text-white md:h-9 md:w-9"
                 >
-                  <Icon className="h-4 w-4 sm:h-3.5 sm:w-3.5" />
+                  {/* Drawn heavier and brighter than the text around them: at
+                      45% white and 14px they read as smudges on the dark
+                      green rather than as buttons. */}
+                  <Icon className="h-[18px] w-[18px]" strokeWidth={2.25} />
                 </a>
               ))}
             </div>
-            {/* Full width and a 44px-tall tap target on mobile; back to the
-                inline chip beside the socials from sm: up. */}
+            {/* A pill rather than the square chip it was, the same height as
+                the circles beside it, so the row reads as one row. Full width
+                and a 44px tap target on a phone. */}
             <button
               type="button"
               onClick={() => setSubscribeOpen(true)}
-              className="shrink-0 inline-flex w-full items-center justify-center gap-2 h-11 px-4 rounded-sm bg-[color:var(--brand-magenta)] text-white text-xs font-medium hover:bg-[color:var(--brand-magenta)]/80 transition-colors sm:w-auto sm:h-9 sm:justify-start"
+              className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[color:var(--brand-magenta)] px-5 text-xs font-medium text-white transition-colors hover:bg-[color:var(--brand-magenta)]/80 sm:w-auto md:h-9"
             >
               <Send className="h-3.5 w-3.5" />
               {t("footer.subscribe.btn")}
             </button>
           </div>
-        </div>
-      </div>
 
-      {/* Bottom bar: copyright | resources | disclaimer & privacy. The last
-          thing in the footer, under the contact and subscribe columns, which
-          is where a reader looks for a copyright line and a privacy link. It
-          used to sit above them, at the top of the footer, where it read as a
-          second navigation strip rather than as the end of the page. Its rule
-          is a border-t for the same reason: it divides itself from the block
-          above rather than from the page below.
+          <p className="text-[12px] text-white/35">{t("footer.copyright")}</p>
 
-          Stacked in a single centered column on mobile -- three flex-wrap
-          items with justify-between look tidy at desktop widths, but once
-          the middle (resources) block is forced to its own wrapped line by
-          min-w-[220px], the other two land on opposite ends of a line that
-          no longer has a middle item to justify against, reading as
-          scattered rather than stacked. Row layout (and the resources
-          block's own flex-1 growth within it) only kicks back in at sm:.
-
-          The mobile stack runs resources -> copyright -> legal links, so the
-          two quietest lines finish the page together instead of the
-          copyright trailing after the links. */}
-      <div className="border-t border-white/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 sm:py-3 flex flex-col items-center gap-4 text-center sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3 sm:text-start">
-          <p className="text-[12px] text-white/35 shrink-0 order-2 sm:order-none">
-            {t("footer.copyright")}
-          </p>
-
-          {/* On mobile the label gets its own line above the two links, which
-              become proper tap targets side by side -- the wrapper below is
-              display:contents from sm: up, so at desktop widths the label and
-              both links are still direct children of this one flex row. */}
-          <div className="order-1 flex w-full flex-col items-center gap-2.5 min-w-[220px] sm:order-none sm:w-auto sm:flex-1 sm:flex-row sm:flex-wrap sm:items-center sm:justify-center sm:gap-2">
-            <span className="text-[11px] sm:text-[12px] uppercase tracking-[0.18em] text-white/35 font-semibold sm:me-2">
-              {t("footer.resources")}
-            </span>
-            <div className="flex flex-wrap items-center justify-center gap-2 sm:contents">
-              {RESOURCES.map(({ key, to, Icon }) => (
-                <Link
-                  key={key}
-                  to={to}
-                  className="group flex items-center gap-1.5 rounded-sm border border-white/10 bg-white/5 px-3 py-2 text-white/60 transition-all duration-200 hover:border-white/20 hover:bg-white/10 hover:text-white/90 sm:gap-2 sm:px-3.5"
-                >
-                  <Icon className="h-3.5 w-3.5 shrink-0 text-white/55 transition-colors group-hover:text-[color:var(--brand-magenta)]" />
-                  <span className="text-[12px] font-medium transition-colors whitespace-nowrap sm:text-xs">
-                    {t(key)}
-                  </span>
+          {/* Readings and Databases used to be bordered chips with icons in a
+              bar of their own; both already sit in the header's Information
+              menu, so down here they are two more quiet links on the
+              small-print line. */}
+          <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] md:justify-end">
+            {FOOTER_LINKS.map(({ key, to }, index) => (
+              <Fragment key={key}>
+                {index > 0 && <Separator />}
+                <Link to={to} className="text-white/40 transition-colors hover:text-white/75">
+                  {t(key)}
                 </Link>
-              ))}
-            </div>
-          </div>
-
-          <nav className="order-3 flex items-center gap-4 shrink-0 sm:order-none">
-            <Link
-              to="/disclaimer"
-              className="text-[12px] text-white/35 hover:text-white/60 transition-colors"
-            >
-              {t("footer.disclaimer")}
-            </Link>
-            <Link
-              to="/privacy"
-              className="text-[12px] text-white/35 hover:text-white/60 transition-colors"
-            >
-              {t("footer.privacy")}
-            </Link>
+              </Fragment>
+            ))}
           </nav>
         </div>
       </div>
