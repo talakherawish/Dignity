@@ -1,5 +1,5 @@
 import { ExternalLink, Facebook, Mail, Send, X, Youtube } from "lucide-react";
-import { Fragment, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { subscribeToMailingList } from "@/lib/payload";
@@ -194,22 +194,30 @@ export function SiteFooter() {
             </button>
           </div>
 
-          <p className="text-[12px] text-white/35">{t("footer.copyright")}</p>
+          {/* A bar of chips rather than four dot-separated words: run as
+              plain small print they sat at the same weight as the copyright
+              under them and disappeared, which is the opposite of what four
+              links people might actually want should do. Each one is a
+              surface again -- but 28px tall instead of the old 34px, with no
+              icons, so all four match and the row is a thin strip rather
+              than the block it used to be. Pills, to go with the circles and
+              the Subscribe button above them.
 
-          {/* Readings and Databases used to be bordered chips with icons in a
-              bar of their own; both already sit in the header's Information
-              menu, so down here they are two more quiet links on the
-              small-print line. */}
-          <nav className="flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-[12px] md:justify-end">
-            {FOOTER_LINKS.map(({ key, to }, index) => (
-              <Fragment key={key}>
-                {index > 0 && <Separator />}
-                <Link to={to} className="text-white/40 transition-colors hover:text-white/75">
-                  {t(key)}
-                </Link>
-              </Fragment>
+              Above the copyright, not below it, so the column runs loudest
+              to quietest: act, navigate, small print. */}
+          <nav className="flex flex-wrap items-center justify-center gap-1.5 md:justify-end">
+            {FOOTER_LINKS.map(({ key, to }) => (
+              <Link
+                key={key}
+                to={to}
+                className="inline-flex h-7 items-center rounded-full border border-white/15 bg-white/5 px-3 text-[12px] font-medium whitespace-nowrap text-white/70 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
+              >
+                {t(key)}
+              </Link>
             ))}
           </nav>
+
+          <p className="text-[12px] text-white/35">{t("footer.copyright")}</p>
         </div>
       </div>
 
