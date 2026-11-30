@@ -1,7 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Maximize2 } from "lucide-react";
+import { ImageViewer } from "@/components/ImageViewer";
 import { PageLayout } from "@/components/PageLayout";
 import { Reveal } from "@/components/Reveal";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -161,48 +162,82 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
   const { lang, isArabic } = useLanguage();
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  // The article whose picture is open full size. Held as the article, not the
+  // index, so the viewer keeps showing it; the slideshow also stays still
+  // while it is open, so closing it lands back on the same cover.
+  const [viewing, setViewing] = useState<Article | null>(null);
+  const closeViewer = useCallback(() => setViewing(null), []);
   const safeIndex = articles.length > 0 ? index % articles.length : 0;
 
   useEffect(() => {
-    if (paused || articles.length <= 1) return;
+    if (paused || viewing || articles.length <= 1) return;
     const id = setTimeout(() => {
       setIndex((i) => (i + 1) % articles.length);
     }, CAROUSEL_INTERVAL_MS);
     return () => clearTimeout(id);
-  }, [index, paused, articles.length]);
+  }, [index, paused, viewing, articles.length]);
 
   if (articles.length === 0) return null;
   const article = articles[safeIndex];
+  const title = getField(article, "title", lang);
 
+  // The cover is cropped to fill the frame, so the picture opens whole in the
+  // viewer; the date and headline over it still go to the article. Two
+  // siblings rather than a link inside a button, which isn't valid HTML.
   return (
-    <Link
-      to="/media/news"
-      search={{ id: article.id }}
+    <div
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
       className="group relative block h-full overflow-hidden"
     >
-      <img
-        key={article.id}
-        src={article.image}
-        srcSet={article.imageSrcSet}
-        sizes="(min-width: 1024px) 50vw, 100vw"
-        alt={getField(article, "title", lang)}
-        className="absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
-      />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
-      />
-      <div className="absolute inset-x-0 bottom-0 p-4" dir={isArabic ? "rtl" : "ltr"}>
+      <button
+        type="button"
+        onClick={() => setViewing(article)}
+        aria-label={isArabic ? `عرض الصورة بالحجم الكامل: ${title}` : `View full image: ${title}`}
+        className="absolute inset-0 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--brand-magenta)]"
+      >
+        <img
+          key={article.id}
+          src={article.image}
+          srcSet={article.imageSrcSet}
+          sizes="(min-width: 1024px) 50vw, 100vw"
+          alt={title}
+          className="absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
+        />
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
+        />
+        {/* Says the picture opens larger: it is cropped here. */}
+        <span
+          aria-hidden="true"
+          className="absolute end-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white opacity-80 transition-opacity group-hover:opacity-100"
+        >
+          <Maximize2 className="h-4 w-4" />
+        </span>
+      </button>
+      <Link
+        to="/media/news"
+        search={{ id: article.id }}
+        className="absolute inset-x-0 bottom-0 block p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--brand-magenta)]"
+        dir={isArabic ? "rtl" : "ltr"}
+      >
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
           {getField(article, "date", lang)}
         </p>
-        <h3 className="mt-1 font-serif text-base leading-snug text-white md:text-lg">
+        <h3 className="mt-1 font-serif text-base leading-snug text-white underline-offset-4 hover:underline md:text-lg">
           <FormattedText {...getFormatted(article, "title", lang)} />
         </h3>
-      </div>
-    </Link>
+      </Link>
+      {viewing && (
+        <ImageViewer
+          src={viewing.image}
+          srcSet={viewing.imageSrcSet}
+          alt={getField(viewing, "title", lang)}
+          onClose={closeViewer}
+        />
+      )}
+    </div>
   );
 }
 
