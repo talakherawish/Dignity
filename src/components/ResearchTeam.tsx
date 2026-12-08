@@ -12,7 +12,7 @@ import type { PayloadParticipant } from "@/lib/payload";
 const SPEED = 35;
 
 /**
- * The people on a research line, above its outputs: portrait cards with serif names, picked
+ * The people on a research line, above its outputs: round photo cards, picked
  * in the admin (the research line's People section). When they all fit across
  * the page they sit still, centred. When they don't, the row drifts sideways in
  * a loop -- paused while the pointer or keyboard is on it, and replaced by a
@@ -69,36 +69,28 @@ export function ResearchTeam({ people }: { people: PayloadParticipant[] }) {
           type="button"
           onClick={() => setSelected(person)}
           tabIndex={copy === "second" ? -1 : undefined}
-          className="group flex w-36 sm:w-44 flex-col text-start focus:outline-none"
+          className="group flex w-32 sm:w-40 flex-col items-center text-center focus:outline-none"
         >
-          {/* A portrait plate, as in a faculty directory, with the name set
-              under it like a caption. The focus outline has no transition, so
-              it shows the moment the card is reached by keyboard. */}
-          <div className="aspect-[3/4] w-full overflow-hidden rounded-sm border border-border bg-secondary transition-[border-color] duration-200 group-hover:border-accent/60 group-focus-visible:outline group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent">
+          <div className="h-24 w-24 sm:h-32 sm:w-32 rounded-full overflow-hidden bg-secondary shadow-sm ring-1 ring-border group-hover:ring-2 group-hover:ring-accent/50 group-focus-visible:ring-2 group-focus-visible:ring-accent transition-all duration-200">
             {person.photo ? (
               <img
                 src={person.photo}
                 srcSet={person.photoSrcSet}
-                sizes="176px"
+                sizes="128px"
                 alt=""
                 loading="lazy"
-                className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+                className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center font-serif text-5xl text-muted-foreground/70">
+              <div className="flex h-full w-full items-center justify-center font-serif text-3xl sm:text-4xl text-muted-foreground">
                 {(lang === "ar" ? person.nameAr : person.name).charAt(0)}
               </div>
             )}
           </div>
-          <div className="font-serif text-base sm:text-lg text-primary mt-3 leading-snug transition-colors group-hover:text-accent">
+          <div className="font-semibold text-sm text-primary mt-3 leading-snug group-hover:text-accent transition-colors">
             {lang === "ar" ? person.nameAr : person.name}
           </div>
-          <div
-            className={
-              "font-serif text-[13px] text-muted-foreground mt-0.5 leading-snug line-clamp-2" +
-              (isArabic ? "" : " italic")
-            }
-          >
+          <div className="text-xs text-muted-foreground mt-0.5 leading-snug line-clamp-2">
             <FormattedText
               rich={lang === "ar" ? person.titleRichAr : person.titleRich}
               text={lang === "ar" ? person.titleAr : person.title}
