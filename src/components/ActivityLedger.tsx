@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ForumAdditionalInfo, hasAdditionalInfo } from "@/components/ForumAdditionalInfo";
+import { FlipDay } from "@/components/FlipDay";
 import { FormattedText, RichText } from "@/components/RichText";
 import { TranslationNotice } from "@/components/TranslationNotice";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";
@@ -58,6 +59,8 @@ function dateParts(iso: string, lang: Lang) {
   if (!iso || Number.isNaN(date.getTime())) return null;
   return {
     day: date.toLocaleDateString(locale, { day: "numeric", numberingSystem: "latn" }),
+    /** The same day as a number, for the split-flap tiles (see FlipDay). */
+    dayNumber: date.getDate(),
     month:
       lang === "ar"
         ? arabicDualMonthName(date.getMonth())
@@ -174,9 +177,7 @@ function ActivityEntry({
       <div className="pt-1">
         {parts ? (
           <>
-            <span className="block font-serif text-3xl leading-none text-primary tabular-nums md:text-[2.6rem]">
-              {parts.day}
-            </span>
+            <FlipDay day={parts.dayNumber} label={`${parts.day} ${parts.month}`} />
             <span
               className={
                 "mt-2 block uppercase tracking-[0.16em] text-muted-foreground " +

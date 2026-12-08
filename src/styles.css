@@ -370,6 +370,123 @@ html.forum-card-transition::view-transition-group(*) {
   animation-timing-function: cubic-bezier(0.22, 0.61, 0.36, 1);
 }
 
+/* Split-flap day on the Forums ledger -- see FlipDay.tsx. Each digit is two
+   halves of one tile; while it rolls, a top flap carrying the old digit falls
+   to the seam and a bottom flap carrying the new one lands under it. */
+.flip-tile {
+  --tile-w: 1.55rem;
+  --tile-h: 2.15rem;
+  --tile-r: 4px;
+  position: relative;
+  display: block;
+  width: var(--tile-w);
+  height: var(--tile-h);
+  perspective: 12rem;
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary-foreground);
+  box-shadow:
+    0 1px 0 color-mix(in oklch, var(--primary) 40%, transparent),
+    0 6px 14px -8px color-mix(in oklch, var(--primary) 70%, transparent);
+  border-radius: var(--tile-r);
+}
+
+@media (min-width: 768px) {
+  .flip-tile {
+    --tile-w: 2.3rem;
+    --tile-h: 3.1rem;
+    --tile-r: 5px;
+    font-size: 2.3rem;
+  }
+}
+
+.flip-half {
+  position: absolute;
+  inset-inline: 0;
+  height: 50%;
+  overflow: hidden;
+  backface-visibility: hidden;
+}
+
+.flip-half > span {
+  display: block;
+  height: var(--tile-h);
+  line-height: var(--tile-h);
+  text-align: center;
+}
+
+.flip-half-top {
+  top: 0;
+  border-radius: var(--tile-r) var(--tile-r) 0 0;
+  /* A shade lighter than the bottom, as if lit from above. */
+  background: color-mix(in oklch, var(--primary) 88%, var(--primary-foreground));
+  transform-origin: 50% 100%;
+}
+
+.flip-half-bottom {
+  bottom: 0;
+  border-radius: 0 0 var(--tile-r) var(--tile-r);
+  background: var(--primary);
+  transform-origin: 50% 0%;
+}
+
+.flip-half-bottom > span {
+  transform: translateY(-50%);
+}
+
+/* The seam, with a notch on each edge where the hinge pin would be. */
+.flip-tile::after,
+.flip-tile::before {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.flip-tile::after {
+  inset-inline: 0;
+  top: calc(50% - 0.5px);
+  height: 1px;
+  background: color-mix(in oklch, var(--background) 55%, transparent);
+}
+
+.flip-tile::before {
+  inset-inline: -1px;
+  top: calc(50% - 2.5px);
+  height: 5px;
+  border-inline: 2px solid var(--background);
+}
+
+.flip-flap-top {
+  z-index: 1;
+  animation: flip-flap-top calc(var(--flap-ms) / 2) ease-in forwards;
+}
+
+.flip-flap-bottom {
+  z-index: 1;
+  transform: rotateX(90deg);
+  animation: flip-flap-bottom calc(var(--flap-ms) / 2) ease-out calc(var(--flap-ms) / 2) forwards;
+}
+
+@keyframes flip-flap-top {
+  to {
+    transform: rotateX(-90deg);
+    filter: brightness(0.75);
+  }
+}
+
+@keyframes flip-flap-bottom {
+  from {
+    transform: rotateX(90deg);
+    filter: brightness(1.3);
+  }
+  to {
+    transform: rotateX(0deg);
+    filter: none;
+  }
+}
+
 /* ── Arabic typography ─────────────────────────────────────────────────────
    Arabic runs in the same Times New Roman stack as English — see --font-sans
    above. Only the metrics differ: Arabic headings need a little more leading
