@@ -4,120 +4,144 @@ import { useConfig, useField, useFormFields } from '@payloadcms/ui'
 import { MAX_HOME_NEWS_HEADLINES } from '../../lib/homepageLimits'
 
 /**
- * Where the cover image sits in the frames the website crops it to: the point
- * to keep in view (x, y as % of the picture) and how far to zoom in. The site
- * draws it with object-position and a scale around that same point -- see
- * coverStyle in the website's src/data/articles.ts -- so these previews show
- * exactly what it shows.
+ * Where the cover image sits in one of the frames the website crops it to:
+ * the point to keep in view (x, y as % of the picture) and how far to zoom
+ * in. The site draws it with object-position and a scale around that same
+ * point -- see coverFrames in the website's src/data/articles.ts.
  */
-type Frame = { x: number; y: number; zoom: number }
+type Spot = { x: number; y: number; zoom: number }
 
-const DEFAULT: Frame = { x: 50, y: 50, zoom: 1 }
-const MAX_ZOOM = 3
+/** The three places the cover is cropped, each positioned on its own. */
+type View = 'desktop' | 'phone' | 'page'
+type Frames = Record<View, Spot>
+
+const CENTRE: Spot = { x: 50, y: 50, zoom: 1 }
+const MAX_ZOOM = 4
+
+const VIEWS: { key: View; label: string }[] = [
+  { key: 'desktop', label: 'Homepage, computer' },
+  { key: 'phone', label: 'Homepage, phone' },
+  { key: 'page', label: 'News & Announcements page' },
+]
 
 const idOf = (value: unknown): string | null => {
   if (value && typeof value === 'object' && 'id' in value) return String(value.id)
   return value ? String(value) : null
 }
 
-function asFrame(value: unknown): Frame {
-  if (!value || typeof value !== 'object') return DEFAULT
-  const v = value as Partial<Frame>
+function asSpot(value: unknown): Spot {
+  if (!value || typeof value !== 'object') return CENTRE
+  const v = value as Partial<Spot>
   const num = (n: unknown, fallback: number) =>
     typeof n === 'number' && isFinite(n) ? n : fallback
-  return { x: num(v.x, 50), y: num(v.y, 50), zoom: num(v.zoom, 1) }
+  return { x: num(v.x, 50), y: num(v.y, 50), zoom: Math.max(1, num(v.zoom, 1)) }
+}
+
+/** Reads the stored value; an older single position applies to all three. */
+function asFrames(value: unknown): Frames {
+  const v = (value && typeof value === 'object' ? value : {}) as Record<string, unknown>
+  if ('x' in v) {
+    const one = asSpot(v)
+    return { desktop: one, phone: one, page: one }
+  }
+  return { desktop: asSpot(v.desktop), phone: asSpot(v.phone), page: asSpot(v.page) }
 }
 
 /**
- * The shape of the homepage's photo carousel on a computer screen. It shares
- * the row with the list of titles, and takes more of it the fewer titles
- * there are -- the same split as newsColumns in the website's routes/index.tsx
- * -- on a typical 1440 x 900 screen.
+ * The shape of each frame, width over height. The homepage carousel on a
+ * computer shares its row with the list of titles and takes more of it the
+ * fewer titles there are -- the same split as newsColumns in the website's
+ * routes/index.tsx -- on a typical 1440 x 900 screen.
  */
-function desktopRatio(titles: number): number {
+function ratioOf(view: View, titles: number): number {
+  if (view === 'phone') return 343 / 288
+  if (view === 'page') return 21 / 9
   const height = 669
   const row = 1376 - 48
-  if (titles === 0) return 1376 / height
   if (titles >= 4) return row / 2 / height
   if (titles === 3) return (row * 3) / 5 / height
   return (row * 2) / 3 / height
 }
 
-const round = (n: number) => Math.round(n * 10) / 10
+type Rect = { left: number; top: number; w: number; h: number }
+
+/** The biggest rectangle of this shape that fits in the picture: what zoom 1 shows. */
+function fullSize(W: number, H: number, ratio: number) {
+  return W / H > ratio ? { w: H * ratio, h: H } : { w: W, h: W / ratio }
+}
+
+/**
+ * The part of the picture a spot shows, in picture pixels. With object-fit:
+ * cover, object-position x% and a scale z around that same x%, the frame
+ * shows a box 1/z the size of the zoom-1 box, whose left edge sits x% of the
+ * way across the room left over -- and the same for y.
+ */
+function toRect(spot: Spot, W: number, H: number, ratio: number): Rect {
+  const full = fullSize(W, H, ratio)
+  const w = full.w / spot.zoom
+  const h = full.h / spot.zoom
+  return { left: (spot.x / 100) * (W - w), top: (spot.y / 100) * (H - h), w, h }
+}
+
+function toSpot(rect: Rect, W: number, H: number, ratio: number): Spot {
+  const full = fullSize(W, H, ratio)
+  const round = (n: number) => Math.round(n * 10) / 10
+  const share = (offset: number, room: number) => (room > 0.5 ? round((offset / room) * 100) : 50)
+  return {
+    x: Math.min(100, Math.max(0, share(rect.left, W - rect.w))),
+    y: Math.min(100, Math.max(0, share(rect.top, H - rect.h))),
+    zoom: Math.round((full.w / rect.w) * 100) / 100,
+  }
+}
+
 const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
 
-/** One cropped frame, the same as on the site, that can be dragged to move the picture. */
+/** The crop as the site shows it, small -- one per place. */
 function Preview({
   src,
   ratio,
-  width,
+  spot,
   label,
-  frame,
-  onMove,
+  selected,
+  onSelect,
 }: {
   src: string
   ratio: number
-  width: number
+  spot: Spot
   label: string
-  frame: Frame
-  onMove: (next: Frame) => void
+  selected: boolean
+  onSelect: () => void
 }) {
-  const imgRef = useRef<HTMLImageElement>(null)
-  const drag = useRef<{ x: number; y: number; frame: Frame } | null>(null)
-  const height = Math.round(width / ratio)
-
-  const onPointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
-    event.preventDefault()
-    event.currentTarget.setPointerCapture(event.pointerId)
-    drag.current = { x: event.clientX, y: event.clientY, frame }
-  }
-  const onPointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
-    const start = drag.current
-    const img = imgRef.current
-    if (!start || !img?.naturalWidth) return
-    // The picture as object-fit: cover lays it out, before the zoom.
-    const scale = Math.max(width / img.naturalWidth, height / img.naturalHeight)
-    const coverW = img.naturalWidth * scale
-    const coverH = img.naturalHeight * scale
-    // How far the focus point moves for each pixel dragged, so the bit of
-    // picture under the pointer stays under it (see the derivation in
-    // coverStyle): -drag / (zoom * coverSize - frameSize).
-    const spanX = start.frame.zoom * coverW - width
-    const spanY = start.frame.zoom * coverH - height
-    const dx = event.clientX - start.x
-    const dy = event.clientY - start.y
-    onMove({
-      zoom: start.frame.zoom,
-      x: spanX > 0.5 ? round(clamp(start.frame.x - (dx / spanX) * 100, 0, 100)) : start.frame.x,
-      y: spanY > 0.5 ? round(clamp(start.frame.y - (dy / spanY) * 100, 0, 100)) : start.frame.y,
-    })
-  }
-  const onPointerUp = () => {
-    drag.current = null
-  }
-
+  const height = 110
   return (
-    <figure style={{ margin: 0 }}>
-      <div
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerUp}
-        title="Drag to move the picture"
+    <button
+      type="button"
+      onClick={onSelect}
+      style={{
+        all: 'unset',
+        cursor: 'pointer',
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 6,
+        padding: 6,
+        borderRadius: 6,
+        border: `2px solid ${selected ? 'var(--theme-success-500)' : 'transparent'}`,
+        background: selected ? 'var(--theme-success-50, var(--theme-elevation-50))' : undefined,
+      }}
+    >
+      <span
         style={{
           position: 'relative',
-          width,
+          display: 'block',
+          width: Math.round(height * ratio),
           height,
           overflow: 'hidden',
-          borderRadius: 4,
-          cursor: 'grab',
-          touchAction: 'none',
+          borderRadius: 3,
           background: 'var(--theme-elevation-100)',
-          outline: '2px solid var(--theme-elevation-200)',
         }}
       >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
-          ref={imgRef}
           src={src}
           alt=""
           draggable={false}
@@ -127,29 +151,172 @@ function Preview({
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            objectPosition: `${frame.x}% ${frame.y}%`,
-            transform: `scale(${frame.zoom})`,
-            transformOrigin: `${frame.x}% ${frame.y}%`,
-            userSelect: 'none',
-            pointerEvents: 'none',
+            objectPosition: `${spot.x}% ${spot.y}%`,
+            transform: `scale(${spot.zoom})`,
+            transformOrigin: `${spot.x}% ${spot.y}%`,
           }}
         />
-      </div>
-      <figcaption style={{ fontSize: 12, color: 'var(--theme-elevation-500)', marginTop: 4 }}>
+      </span>
+      <span style={{ fontSize: 12, color: 'var(--theme-elevation-600)' }}>
         {label}
-      </figcaption>
-    </figure>
+        {selected ? ' (editing)' : ''}
+      </span>
+    </button>
+  )
+}
+
+type Drag = {
+  mode: 'move' | 'nw' | 'ne' | 'sw' | 'se'
+  x: number
+  y: number
+  rect: Rect
+}
+
+const HANDLE = 14
+const CORNERS = ['nw', 'ne', 'sw', 'se'] as const
+
+/**
+ * The whole picture with the frame on it, Instagram-style: everything outside
+ * the frame is shaded, so it's plain what will be cut off. Drag the frame to
+ * move it; drag a corner to make it smaller (zoom in) or bigger (zoom out).
+ */
+function Cropper({
+  src,
+  natural,
+  ratio,
+  spot,
+  onChange,
+}: {
+  src: string
+  natural: { w: number; h: number }
+  ratio: number
+  spot: Spot
+  onChange: (spot: Spot) => void
+}) {
+  const { w: W, h: H } = natural
+  const scale = Math.min(640 / W, 400 / H)
+  const rect = toRect(spot, W, H, ratio)
+  const full = fullSize(W, H, ratio)
+  const drag = useRef<Drag | null>(null)
+  const [moving, setMoving] = useState(false)
+
+  const start = (mode: Drag['mode'], event: React.PointerEvent) => {
+    event.preventDefault()
+    event.stopPropagation()
+    ;(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId)
+    drag.current = { mode, x: event.clientX, y: event.clientY, rect }
+    setMoving(mode === 'move')
+  }
+
+  const move = (event: React.PointerEvent) => {
+    const d = drag.current
+    if (!d) return
+    const dx = (event.clientX - d.x) / scale
+    const dy = (event.clientY - d.y) / scale
+    const r = d.rect
+    if (d.mode === 'move') {
+      const left = clamp(r.left + dx, 0, W - r.w)
+      const top = clamp(r.top + dy, 0, H - r.h)
+      onChange(toSpot({ ...r, left, top }, W, H, ratio))
+      return
+    }
+    // A corner: the opposite corner stays put and the frame keeps its shape.
+    const east = d.mode.endsWith('e')
+    const south = d.mode.startsWith('s')
+    const anchorX = east ? r.left : r.left + r.w
+    const anchorY = south ? r.top : r.top + r.h
+    const grow = Math.max((east ? dx : -dx) / r.w, (south ? dy : -dy) / r.h)
+    // Room to grow towards the corner being dragged, so the frame never leaves the picture.
+    const roomW = east ? W - anchorX : anchorX
+    const roomH = south ? H - anchorY : anchorY
+    const maxW = Math.min(full.w, roomW, roomH * ratio)
+    const w = clamp(r.w * (1 + grow), full.w / MAX_ZOOM, Math.max(maxW, full.w / MAX_ZOOM))
+    const h = w / ratio
+    const left = clamp(east ? anchorX : anchorX - w, 0, W - w)
+    const top = clamp(south ? anchorY : anchorY - h, 0, H - h)
+    onChange(toSpot({ left, top, w, h }, W, H, ratio))
+  }
+
+  const end = () => {
+    drag.current = null
+    setMoving(false)
+  }
+
+  const box = {
+    left: rect.left * scale,
+    top: rect.top * scale,
+    width: rect.w * scale,
+    height: rect.h * scale,
+  }
+
+  return (
+    <div
+      onPointerMove={move}
+      onPointerUp={end}
+      onPointerCancel={end}
+      style={{
+        position: 'relative',
+        width: W * scale,
+        height: H * scale,
+        overflow: 'hidden',
+        borderRadius: 4,
+        userSelect: 'none',
+        touchAction: 'none',
+        background: 'var(--theme-elevation-100)',
+      }}
+    >
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={src}
+        alt=""
+        draggable={false}
+        style={{ display: 'block', width: '100%', height: '100%', pointerEvents: 'none' }}
+      />
+      <div
+        onPointerDown={(event) => start('move', event)}
+        title="Drag to move the frame"
+        style={{
+          position: 'absolute',
+          ...box,
+          cursor: moving ? 'grabbing' : 'grab',
+          outline: '2px solid #fff',
+          // The shade over everything outside the frame.
+          boxShadow: '0 0 0 9999px rgba(0, 0, 0, 0.55)',
+          backgroundImage:
+            'linear-gradient(to right, transparent calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255,255,255,.45) calc(66.66% - 0.5px), rgba(255,255,255,.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px)), linear-gradient(to bottom, transparent calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% - 0.5px), rgba(255,255,255,.45) calc(33.33% + 0.5px), transparent calc(33.33% + 0.5px), transparent calc(66.66% - 0.5px), rgba(255,255,255,.45) calc(66.66% - 0.5px), rgba(255,255,255,.45) calc(66.66% + 0.5px), transparent calc(66.66% + 0.5px))',
+        }}
+      >
+        {CORNERS.map((corner) => (
+          <span
+            key={corner}
+            onPointerDown={(event) => start(corner, event)}
+            title="Drag to resize the frame"
+            style={{
+              position: 'absolute',
+              width: HANDLE,
+              height: HANDLE,
+              background: '#fff',
+              borderRadius: 2,
+              boxShadow: '0 0 0 1px rgba(0,0,0,.35)',
+              cursor: corner === 'nw' || corner === 'se' ? 'nwse-resize' : 'nesw-resize',
+              [corner.startsWith('n') ? 'top' : 'bottom']: -HANDLE / 2,
+              [corner.endsWith('w') ? 'left' : 'right']: -HANDLE / 2,
+            }}
+          />
+        ))}
+      </div>
+    </div>
   )
 }
 
 /**
- * Instagram-style positioning for a news entry's cover image: drag the
- * picture inside the frame to choose which part of it shows, and zoom in if
- * needed. Wide and tall pictures alike are cropped to fill the homepage
- * carousel and the News & Announcements page; this decides the crop.
+ * Instagram-style positioning for a news entry's cover image, separately for
+ * each place the website crops it: the homepage carousel on a computer and on
+ * a phone, and the News & Announcements page. Pick a place, then move and
+ * resize its frame on the whole picture.
  */
 export default function ImageFramer({ path }: { path: string }) {
-  const { value, setValue } = useField<Frame | null>({ path })
+  const { value, setValue } = useField<Partial<Frames> | null>({ path })
   const imageId = useFormFields(([fields]) => idOf(fields.image?.value))
   const titles = useFormFields(([fields]) => {
     const placement = fields.homepagePlacement?.value as { titleOnly?: unknown[] } | undefined
@@ -183,8 +350,25 @@ export default function ImageFramer({ path }: { path: string }) {
     }
   }, [api, imageId])
 
-  const frame = asFrame(value)
+  // The picture's own proportions, once it has loaded.
+  const [natural, setNatural] = useState<{ src: string; w: number; h: number } | null>(null)
+  const [view, setView] = useState<View>('desktop')
+
+  const frames = asFrames(value)
+  const spot = frames[view]
+  const ratio = ratioOf(view, titles)
+  const update = (next: Spot) => setValue({ ...frames, [view]: next })
+
   const muted = { color: 'var(--theme-elevation-500)', fontSize: 13, margin: 0 }
+  const button: React.CSSProperties = {
+    cursor: 'pointer',
+    fontSize: 13,
+    padding: '4px 10px',
+    borderRadius: 4,
+    border: '1px solid var(--theme-elevation-200)',
+    background: 'var(--theme-elevation-50)',
+    color: 'var(--theme-text)',
+  }
 
   if (!imageId) return null
 
@@ -192,9 +376,10 @@ export default function ImageFramer({ path }: { path: string }) {
     <div className="field-type" style={{ marginBottom: 'var(--base)' }}>
       <label className="field-label">Position the Cover Image</label>
       <p style={{ ...muted, marginBottom: 10 }}>
-        Drag the picture inside any frame to choose which part of it shows, and zoom in if you need
-        to. The frames are the shapes the website crops it to; clicking the picture on the site
-        still opens it whole.
+        The website crops the picture differently in each place below, and each one is set on its
+        own. Pick one, then drag its frame on the picture to choose what shows, and drag a corner to
+        zoom in or out. The shaded part is cut off. Clicking the picture on the site still opens it
+        whole.
       </p>
       {!src ? (
         <p style={muted}>
@@ -204,35 +389,51 @@ export default function ImageFramer({ path }: { path: string }) {
         </p>
       ) : (
         <>
-          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 16 }}>
-            <Preview
+          {/* Loaded hidden first, only to learn the picture's proportions. */}
+          {natural?.src !== src && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img
               src={src}
-              ratio={desktopRatio(titles)}
-              width={titles === 0 ? 520 : 340}
-              label="Homepage, computer"
-              frame={frame}
-              onMove={setValue}
+              alt=""
+              style={{ display: 'none' }}
+              onLoad={(event) =>
+                setNatural({
+                  src,
+                  w: event.currentTarget.naturalWidth,
+                  h: event.currentTarget.naturalHeight,
+                })
+              }
             />
-            <Preview
-              src={src}
-              ratio={343 / 288}
-              width={200}
-              label="Homepage, phone"
-              frame={frame}
-              onMove={setValue}
-            />
-            <Preview
-              src={src}
-              ratio={21 / 9}
-              width={320}
-              label="News & Announcements page"
-              frame={frame}
-              onMove={setValue}
-            />
+          )}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 12 }}>
+            {VIEWS.map(({ key, label }) => (
+              <Preview
+                key={key}
+                src={src}
+                ratio={ratioOf(key, titles)}
+                spot={frames[key]}
+                label={label}
+                selected={key === view}
+                onSelect={() => setView(key)}
+              />
+            ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginTop: 12 }}>
+          {natural?.src === src && natural.w > 0 ? (
+            <Cropper src={src} natural={natural} ratio={ratio} spot={spot} onChange={update} />
+          ) : (
+            <p style={muted}>Loading the picture…</p>
+          )}
+          <div
+            style={{
+              display: 'flex',
+              flexWrap: 'wrap',
+              alignItems: 'center',
+              gap: 12,
+              marginTop: 12,
+            }}
+          >
             <label htmlFor={`${path}-zoom`} style={{ fontSize: 13 }}>
-              Zoom
+              Zoom ({VIEWS.find((v) => v.key === view)?.label})
             </label>
             <input
               id={`${path}-zoom`}
@@ -240,29 +441,23 @@ export default function ImageFramer({ path }: { path: string }) {
               min={1}
               max={MAX_ZOOM}
               step={0.05}
-              value={frame.zoom}
+              value={spot.zoom}
               onChange={(event) =>
-                setValue({ ...frame, zoom: Math.round(Number(event.target.value) * 100) / 100 })
+                update({ ...spot, zoom: Math.round(Number(event.target.value) * 100) / 100 })
               }
               style={{ width: 200 }}
             />
-            <span style={muted}>{frame.zoom.toFixed(2)}×</span>
+            <span style={muted}>{spot.zoom.toFixed(2)}×</span>
+            <button type="button" onClick={() => update(CENTRE)} style={button}>
+              Reset this one
+            </button>
             <button
               type="button"
-              onClick={() => setValue(null)}
-              disabled={!value}
-              style={{
-                cursor: value ? 'pointer' : 'default',
-                fontSize: 13,
-                padding: '4px 10px',
-                borderRadius: 4,
-                border: '1px solid var(--theme-elevation-200)',
-                background: 'var(--theme-elevation-50)',
-                color: 'var(--theme-text)',
-                opacity: value ? 1 : 0.5,
-              }}
+              onClick={() => setValue({ desktop: spot, phone: spot, page: spot })}
+              style={button}
+              title="Give the other two the same position and zoom as this one"
             >
-              Reset to centre
+              Use for all three
             </button>
           </div>
         </>

@@ -36,6 +36,14 @@ export type PayloadImageSize = {
   height?: number | null;
 };
 
+type PayloadCoverSpot = { x?: number; y?: number; zoom?: number };
+/** Set per place since the tool's second version; the first stored one spot (x, y, zoom) for all. */
+type PayloadCoverFrames = PayloadCoverSpot & {
+  desktop?: PayloadCoverSpot;
+  phone?: PayloadCoverSpot;
+  page?: PayloadCoverSpot;
+};
+
 export type PayloadNews = {
   id: string;
   title: string;
@@ -46,8 +54,8 @@ export type PayloadNews = {
   content?: unknown;
   contentAr?: unknown;
   image?: PayloadMedia;
-  /** Which part of the cover shows where it's cropped -- see coverStyle in data/articles. */
-  imageFrame?: { x?: number; y?: number; zoom?: number } | null;
+  /** Which part of the cover shows in each place it's cropped -- see coverFrames in data/articles. */
+  imageFrame?: PayloadCoverFrames | null;
 };
 
 type PayloadGalleryItem = {

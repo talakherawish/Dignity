@@ -18,8 +18,8 @@ export type Article = {
   image: string;
   /** Smaller copies of `image` for an <img srcset> -- see mediaSrcSet. */
   imageSrcSet?: string;
-  /** Where the cover sits in a cropped frame, as the editor placed it -- see coverStyle. */
-  imageStyle?: CSSProperties;
+  /** Where the cover sits in each cropped frame, as the editor placed it -- see coverFrames. */
+  imageStyle: { home?: CSSProperties; page?: CSSProperties };
   date: Record<ArticleLang, string>;
   title: Record<ArticleLang, string>;
   excerpt: Record<ArticleLang, string>;
@@ -28,27 +28,55 @@ export type Article = {
   body: Record<ArticleLang, string[]>;
 };
 
+type CoverSpot = { x?: number; y?: number; zoom?: number } | null | undefined;
+
+/** The point to keep in view and the zoom of one crop, made safe to use. */
+function spotOf(spot: CoverSpot) {
+  const pct = (n: unknown) =>
+    typeof n === "number" && isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
+  const zoom = typeof spot?.zoom === "number" && spot.zoom > 1 ? Math.min(spot.zoom, 4) : 1;
+  return { pos: `${pct(spot?.x)}% ${pct(spot?.y)}%`, zoom };
+}
+
 /**
- * The crop an editor chose for a cover image (the Position the Cover Image
- * tool on a news entry in the admin), for an <img> with object-fit: cover.
+ * The crops an editor chose for a cover image (the Position the Cover Image
+ * tool on a news entry in the admin), one for each place it is cropped: the
+ * homepage carousel on a computer and on a phone, and the News &
+ * Announcements page. For an <img> with object-fit: cover.
  *
  * x and y are the point of the picture to keep in view, as % of its width and
  * height: object-position lines that point of the picture up with the same
  * point of the frame, and the zoom scales around it, so the point never
  * moves and the frame is always filled -- any x, y in 0-100 and zoom >= 1
  * shows no empty edge. The admin's previews draw it the same way.
+ *
+ * The homepage picks between its two by screen width, which an inline style
+ * can't, so `home` only sets CSS variables that HOME_COVER_CLASSES in
+ * routes/index.tsx reads. An entry saved with one position for all (the
+ * first version of the tool) uses it everywhere.
  */
-export function coverStyle(frame: PayloadNews["imageFrame"]): CSSProperties | undefined {
-  if (!frame) return undefined;
-  const pct = (n: unknown) =>
-    typeof n === "number" && isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
-  const x = pct(frame.x);
-  const y = pct(frame.y);
-  const zoom = typeof frame.zoom === "number" && frame.zoom > 1 ? Math.min(frame.zoom, 3) : 1;
+export function coverFrames(frame: PayloadNews["imageFrame"]): {
+  home?: CSSProperties;
+  page?: CSSProperties;
+} {
+  if (!frame) return {};
+  const all = "x" in frame ? (frame as CoverSpot) : undefined;
+  const desktop = spotOf(all ?? frame.desktop);
+  const phone = spotOf(all ?? frame.phone);
+  const page = spotOf(all ?? frame.page);
+  const scale = (zoom: number) => (zoom > 1 ? `scale(${zoom})` : "none");
   return {
-    objectPosition: `${x}% ${y}%`,
-    transformOrigin: `${x}% ${y}%`,
-    ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),
+    home: {
+      "--cover-pos-desktop": desktop.pos,
+      "--cover-zoom-desktop": scale(desktop.zoom),
+      "--cover-pos-phone": phone.pos,
+      "--cover-zoom-phone": scale(phone.zoom),
+    } as CSSProperties,
+    page: {
+      objectPosition: page.pos,
+      transformOrigin: page.pos,
+      ...(page.zoom > 1 ? { transform: scale(page.zoom) } : {}),
+    },
   };
 }
 
@@ -59,7 +87,7 @@ export function mapPayloadNews(pa: PayloadNews): Article {
     id: pa.id,
     image,
     imageSrcSet: mediaSrcSet(pa.image),
-    imageStyle: coverStyle(pa.imageFrame),
+    imageStyle: coverFrames(pa.imageFrame),
     date: { en: formatDate(pa.date, "en"), ar: formatDate(pa.date, "ar") },
     title: { en: pa.title, ar: pa.titleAr ?? pa.title },
     excerpt: { en: pa.excerpt ?? "", ar: pa.excerptAr ?? pa.excerpt ?? "" },

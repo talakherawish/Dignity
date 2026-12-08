@@ -158,6 +158,15 @@ function HeadlineList({ articles }: { articles: Article[] }) {
  * Fades between covers rather than sliding, so a portrait next to a landscape
  * cover doesn't lurch the frame sideways as it changes.
  */
+/**
+ * The crop the editor chose for each screen size (coverFrames sets the
+ * variables): the phone one below md:, where the picture sits above the list,
+ * and the computer one from md:, where it sits beside it.
+ */
+const HOME_COVER_CLASSES =
+  "[object-position:var(--cover-pos-phone,50%_50%)] [transform-origin:var(--cover-pos-phone,50%_50%)] [transform:var(--cover-zoom-phone,none)] " +
+  "md:[object-position:var(--cover-pos-desktop,50%_50%)] md:[transform-origin:var(--cover-pos-desktop,50%_50%)] md:[transform:var(--cover-zoom-desktop,none)]";
+
 function ImageCarousel({ articles }: { articles: Article[] }) {
   const { lang, isArabic } = useLanguage();
   const [index, setIndex] = useState(0);
@@ -202,10 +211,10 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
           srcSet={article.imageSrcSet}
           sizes="(min-width: 1024px) 67vw, 100vw"
           alt={title}
-          // The part of the picture the editor chose to show (see coverStyle):
+          // The part of the picture the editor chose to show (see coverFrames):
           // wide and tall covers alike fill this frame by cropping.
-          style={article.imageStyle}
-          className="absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
+          style={article.imageStyle.home}
+          className={`absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03] ${HOME_COVER_CLASSES}`}
         />
         <span
           aria-hidden="true"
