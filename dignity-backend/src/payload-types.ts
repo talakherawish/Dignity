@@ -1323,6 +1323,10 @@ export interface IdeaFactory {
   relatedAudiovisual?: (string | Audiovisual)[] | null;
   relatedPosters?: (string | Poster)[] | null;
   /**
+   * Pick any forums to list on this page exactly as the Forums page lists them, newest first. Separate from Activities above.
+   */
+  forumsLedger?: (string | Forum)[] | null;
+  /**
    * Read-only. Reflects the Publish / Save as Draft state above.
    */
   publicationStatus?: string | null;
@@ -3602,6 +3606,7 @@ export interface IdeaFactorySelect<T extends boolean = true> {
   relatedTheses?: T;
   relatedAudiovisual?: T;
   relatedPosters?: T;
+  forumsLedger?: T;
   publicationStatus?: T;
   updatedBy?: T;
   createdBy?: T;

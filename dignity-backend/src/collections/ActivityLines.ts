@@ -43,7 +43,7 @@ const showAsBackdrop = (data: Partial<Record<string, unknown>> | undefined) =>
  * hideFromWorkingGroupPage in Participants.ts), so the page that already
  * exists in each collection reads as this until an editor picks otherwise.
  */
-function activityLineFields(imageDisplay: ImageDisplay): Field[] {
+function activityLineFields(imageDisplay: ImageDisplay, extraSections: Field[]): Field[] {
   return [
     section('Page', [
       {
@@ -207,8 +207,29 @@ function activityLineFields(imageDisplay: ImageDisplay): Field[] {
         label: 'Posters',
       },
     ]),
+    ...extraSections,
   ]
 }
+
+/**
+ * Idea Factory's own copy of the Forums page: forums picked here are listed
+ * the way /activities/forums lists them (type filters, dated ledger) rather
+ * than as the Activities poster wall. A plain pick, not mirrored onto the
+ * forum the way relatedForums is: it is chosen from this page only.
+ */
+const FORUMS_LEDGER_SECTION: Field = section('Forums and Convenings', [
+  {
+    name: 'forumsLedger',
+    type: 'relationship',
+    relationTo: 'forums',
+    hasMany: true,
+    label: 'Forums and Convenings',
+    admin: {
+      description:
+        'Pick any forums to list on this page exactly as the Forums page lists them, newest first. Separate from Activities above.',
+    },
+  },
+])
 
 /**
  * `mirrorField` is the field on Forums/Books/Papers/.../Posters that mirrors
@@ -221,6 +242,7 @@ function activityLineCollection(
   plural: string,
   mirrorField: string,
   imageDisplay: ImageDisplay,
+  extraSections: Field[] = [],
 ): CollectionConfig {
   return {
     slug,
@@ -251,7 +273,7 @@ function activityLineCollection(
       update: ({ req }) => !!req.user,
       delete: ({ req }) => !!req.user,
     },
-    fields: activityLineFields(imageDisplay),
+    fields: activityLineFields(imageDisplay, extraSections),
   }
 }
 
@@ -269,6 +291,7 @@ export const IdeaFactory = activityLineCollection(
   'Idea Factory',
   'ideaFactoryLines',
   'backdrop',
+  [FORUMS_LEDGER_SECTION],
 )
 
 export const WindsorBirzeit = activityLineCollection(

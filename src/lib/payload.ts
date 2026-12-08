@@ -124,6 +124,8 @@ type PayloadActivityLine = {
   imageFocus?: "center" | "top" | "bottom" | null;
   imageShade?: "light" | "medium" | "dark" | null;
   relatedForums?: (PayloadActivity | string)[];
+  /** Idea Factory only: forums listed the way the Forums page lists them -- see ForumsLedger. */
+  forumsLedger?: (PayloadActivity | string)[];
   relatedBooks?: (PayloadPublication | string)[];
   relatedPapers?: (PayloadPublication | string)[];
   relatedReports?: (PayloadPublication | string)[];

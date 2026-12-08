@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { ForumGrid } from "./ForumGrid";
+import { ForumsLedger } from "./ForumsLedger";
 import { OutputSection, PublicationGrid } from "./OutputSection";
 import { PageIntro } from "./PageIntro";
 import { BackdropHero, PageLayout, PageHero } from "./PageLayout";
@@ -38,7 +39,7 @@ export function ActivityLinePage({
   eyebrowColor?: string;
   fallbackTitle: string;
 }) {
-  const { lang, isArabic } = useLanguage();
+  const { t, lang, isArabic } = useLanguage();
 
   const { data: item, isLoading } = useQuery(activityLineQuery(activityLine));
 
@@ -68,6 +69,11 @@ export function ActivityLinePage({
   const untranslated = !hasProse(body) && hasProse(lang === "ar" ? item?.content : item?.contentAr);
 
   const forums = populated<PayloadActivity>(item?.relatedForums);
+  // Idea Factory's own copy of the Forums page, newest first as there -- the
+  // ledger groups consecutive runs of a year, so the order matters.
+  const ledgerForums = populated<PayloadActivity>(item?.forumsLedger).sort((a, b) =>
+    a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
+  );
   const publications = [
     ...tagged(populated<PayloadPublication>(item?.relatedBooks), "books"),
     ...populated<PayloadPublication>(item?.relatedPapers),
@@ -110,11 +116,16 @@ export function ActivityLinePage({
           untranslated={untranslated}
         />
 
-        {(forums.length > 0 || publications.length > 0) && (
+        {(forums.length > 0 || ledgerForums.length > 0 || publications.length > 0) && (
           <div className="mt-16 border-t border-border/60">
             {forums.length > 0 && (
               <OutputSection title={isArabic ? "الأنشطة" : "Activities"} count={forums.length}>
                 <ForumGrid items={forums} />
+              </OutputSection>
+            )}
+            {ledgerForums.length > 0 && (
+              <OutputSection title={t("activities.forums")} count={ledgerForums.length}>
+                <ForumsLedger items={ledgerForums} bare onlyUsedTypes />
               </OutputSection>
             )}
             {publications.length > 0 && (

@@ -355,6 +355,7 @@ export function ActivityLedger({
   isLoading,
   empty,
   initialOpenId,
+  bare = false,
 }: {
   items: PayloadActivity[];
   isLoading: boolean;
@@ -367,6 +368,8 @@ export function ActivityLedger({
    * doesn't reopen it.
    */
   initialOpenId?: string;
+  /** Leaves out the page-width container, for a page that already has one. */
+  bare?: boolean;
 }) {
   const { lang, isArabic } = useLanguage();
   const language: Lang = lang === "ar" ? "ar" : "en";
@@ -391,7 +394,9 @@ export function ActivityLedger({
   const groups = groupByYear(items, language);
 
   return (
-    <section className="mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 lg:px-8">
+    <section
+      className={bare ? "py-8 md:py-12" : "mx-auto max-w-5xl px-4 py-8 sm:px-6 md:py-12 lg:px-8"}
+    >
       {isLoading ? (
         <LedgerSkeleton />
       ) : items.length === 0 ? (
