@@ -262,6 +262,43 @@ mark.search-mark {
   }
 }
 
+/* The people on a research line drift past in a loop -- see ResearchTeam.tsx,
+   which renders the cards twice so the second copy follows the first in
+   without a gap. Paused while the pointer or keyboard focus is on them, and
+   still for anyone who asks for less motion. */
+.team-marquee {
+  display: flex;
+  width: max-content;
+  animation: team-marquee var(--team-marquee-duration, 40s) linear infinite;
+}
+
+.team-marquee:dir(rtl) {
+  animation-name: team-marquee-rtl;
+}
+
+.team-marquee-viewport:hover .team-marquee,
+.team-marquee-viewport:focus-within .team-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes team-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes team-marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-marquee {
+    animation: none;
+  }
+}
+
 /* Forum poster cards grow and shrink in place -- see ForumGrid.tsx. Only the
    cards animate (each carries its own view-transition-name); the page around
    them just takes its new layout rather than cross-fading between the two,

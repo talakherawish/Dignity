@@ -521,6 +521,8 @@ export type PayloadResearchActivity = {
   relatedClippings?: (PayloadClipping | string)[];
   relatedPhotos?: (PayloadPhoto | string)[];
   relatedForums?: (PayloadActivity | string)[];
+  /** People picked from the Working Group, shown above the outputs in the order picked -- see ResearchTeam. */
+  team?: (PayloadParticipant | string)[];
 };
 
 /**

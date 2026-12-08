@@ -7,6 +7,7 @@ import { PageIntro } from "@/components/PageIntro";
 import { PageLayout, PageHero } from "@/components/PageLayout";
 import { PhotoGallery, toGalleryPhoto } from "@/components/PhotoGallery";
 import { PublicationCard, PublicationCardGrid } from "@/components/PublicationCard";
+import { ResearchTeam } from "@/components/ResearchTeam";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   hasProse,
@@ -16,6 +17,7 @@ import {
   type PayloadActivity,
   type PayloadResearchActivity,
   type PayloadClipping,
+  type PayloadParticipant,
   type PayloadPhoto,
   type PayloadPublication,
   formatted,
@@ -96,6 +98,9 @@ function ResearchDetailPage() {
   const clippings = populated<PayloadClipping>(research.relatedClippings);
   const photos = populated<PayloadPhoto>(research.relatedPhotos);
   const forums = populated<PayloadActivity>(research.relatedForums);
+  // Picked in the admin's People section; unpublished people come back as
+  // bare ids and drop out here.
+  const team = populated<PayloadParticipant>(research.team);
 
   // The seven publication collections, in the order they appear under Outputs.
   // Theses, audiovisual and posters are listed without a download control.
@@ -170,6 +175,8 @@ function ResearchDetailPage() {
           body={body}
           untranslated={untranslated}
         />
+
+        <ResearchTeam people={team} />
 
         {hasOutputs && (
           <section className="mt-16">

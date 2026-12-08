@@ -801,6 +801,10 @@ export interface Research {
    */
   slug?: string | null;
   /**
+   * Pick people from About the Dignity Initiative → Working Group. Drag to change the order they appear in. Clicking a card on the website opens their profile.
+   */
+  team?: (string | Participant)[] | null;
+  /**
    * Select existing books or add new ones.
    */
   relatedBooks?: (string | Book)[] | null;
@@ -3417,6 +3421,7 @@ export interface ResearchSelect<T extends boolean = true> {
   contentAr?: T;
   image?: T;
   slug?: T;
+  team?: T;
   relatedBooks?: T;
   relatedPapers?: T;
   relatedReports?: T;
