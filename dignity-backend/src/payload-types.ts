@@ -413,6 +413,10 @@ export interface Participant {
     | 'author'
     | 'author_f';
   /**
+   * Whether this person is listed on the public Working Group page. Hidden people stay published and reachable from the forums, publications and photos that credit them. Left blank on a new person: Authors and Speakers are hidden, everyone else is shown.
+   */
+  workingGroupPage?: ('show' | 'hide') | null;
+  /**
    * Authors and Speakers are hidden from the public Working Group page by default. Check this to show this person there too. Their profile stays reachable from the publications/photos that credit them either way.
    */
   showOnWorkingGroupPage?: boolean | null;
@@ -3255,6 +3259,7 @@ export interface ParticipantsSelect<T extends boolean = true> {
   name?: T;
   nameAr?: T;
   category?: T;
+  workingGroupPage?: T;
   showOnWorkingGroupPage?: T;
   hideFromWorkingGroupPage?: T;
   title?: T;

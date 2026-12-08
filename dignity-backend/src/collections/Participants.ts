@@ -56,7 +56,38 @@ function creditedTo(relationTo: string, id: string | number | undefined): Where 
   return { or: [{ authorParticipants: names }, { speakerParticipants: names }] }
 }
 
-const showWithFullPage = (data: Partial<Record<string, unknown>> | undefined) => data?.hasFullPage === true
+type WorkingGroupChoice = 'show' | 'hide'
+
+/**
+ * Whether someone is listed on the public Working Group page, from the two
+ * flags stored on them and their role: anyone kept off is hidden, Authors and
+ * Speakers are hidden unless shown, everyone else is listed. The website
+ * decides the same way (isVisible in src/routes/about.participants.tsx) --
+ * change one, change the other.
+ */
+function workingGroupStatus(doc: Partial<Record<string, unknown>> | undefined): WorkingGroupChoice {
+  if (doc?.hideFromWorkingGroupPage === true) return 'hide'
+  if (isAuthorOrSpeaker(doc?.category) && doc?.showOnWorkingGroupPage !== true) return 'hide'
+  return 'show'
+}
+
+/**
+ * The Shown / Hidden choice (the `workingGroupPage` field, which is not stored)
+ * written onto the two flags the website reads. Only a choice that would change
+ * what the page shows is written, so saving someone without touching it leaves
+ * their flags as they were. With no choice -- a new person nobody picked one
+ * for -- their role decides, as before.
+ */
+const applyWorkingGroupChoice: CollectionBeforeValidateHook = ({ data, originalDoc }) => {
+  const choice = data?.workingGroupPage
+  if (!data || (choice !== 'show' && choice !== 'hide')) return data
+  if (workingGroupStatus({ ...originalDoc, ...data }) === choice) return data
+  data.hideFromWorkingGroupPage = choice === 'hide'
+  data.showOnWorkingGroupPage = choice === 'show'
+  return data
+}
+
+const showWithFullPage =(data: Partial<Record<string, unknown>> | undefined) => data?.hasFullPage === true
 
 /**
  * A full page's address comes from the English name, made unique by a number
@@ -100,7 +131,7 @@ export const Participants: CollectionConfig = {
   admin: {
     group: 'About the Dignity Initiative',
     useAsTitle: 'name',
-    defaultColumns: ['name', 'category', 'status'],
+    defaultColumns: ['name', 'category', 'workingGroupPage', 'status'],
     // The list opens with the words at the top of the website's Working Group
     // page, edited in place, then the people listed on it -- the same panel
     // the Information lists use.
@@ -117,6 +148,10 @@ export const Participants: CollectionConfig = {
           },
         },
       ],
+      // "Show on Working Group page" / "Hide from Working Group page" buttons,
+      // shown above the list once people are ticked -- beside Payload's own
+      // Publish / Unpublish, which can't take buttons of ours.
+      beforeListTable: ['/components/admin/WorkingGroupVisibilityActions'],
     },
   },
   // Drag to reorder in the list: the Working Group page shows people in this order.
@@ -134,7 +169,7 @@ export const Participants: CollectionConfig = {
     delete: ({ req }) => !!req.user,
   },
   hooks: {
-    beforeValidate: [fillSlug],
+    beforeValidate: [fillSlug, applyWorkingGroupChoice],
     // New profiles default to visible on the site — an editor has to actively
     // choose "Save as draft" to hold one back, rather than remembering to hit
     // "Publish" before it appears. Drafts stay usable for anyone who does want
@@ -170,13 +205,41 @@ export const Participants: CollectionConfig = {
         required: true,
         options: ROLE_OPTIONS,
       },
+      /**
+       * The one control an editor sees for this, in the form and as a column
+       * in the list, where ticked people can be shown or hidden in bulk
+       * (WorkingGroupVisibilityActions). Not stored: it is read from the two
+       * flags below and written back onto them (applyWorkingGroupChoice), so
+       * the people already saved keep exactly what they had and the website,
+       * which reads the flags, needs no change.
+       */
+      {
+        name: 'workingGroupPage',
+        type: 'radio',
+        label: 'Working Group Page',
+        virtual: true,
+        options: [
+          { label: 'Shown', value: 'show' },
+          { label: 'Hidden', value: 'hide' },
+        ],
+        admin: {
+          layout: 'horizontal',
+          disableListFilter: true,
+          description:
+            'Whether this person is listed on the public Working Group page. Hidden people stay published and reachable from the forums, publications and photos that credit them. Left blank on a new person: Authors and Speakers are hidden, everyone else is shown.',
+        },
+        hooks: {
+          afterRead: [({ siblingData }) => workingGroupStatus(siblingData)],
+        },
+      },
       {
         name: 'showOnWorkingGroupPage',
         type: 'checkbox',
         label: 'Show on Working Group Page',
         defaultValue: false,
         admin: {
-          condition: (data) => isAuthorOrSpeaker(data?.category),
+          // Set through Working Group Page above.
+          hidden: true,
           description:
             'Authors and Speakers are hidden from the public Working Group page by default. Check this to show this person there too. Their profile stays reachable from the publications/photos that credit them either way.',
         },
@@ -210,6 +273,8 @@ export const Participants: CollectionConfig = {
         label: 'Keep off the Working Group Page',
         defaultValue: false,
         admin: {
+          // Set through Working Group Page above.
+          hidden: true,
           description:
             'Check this to keep someone off the public Working Group page while still saving them -- a conference speaker, say, who stays reachable from the forum that credits them. Leave it unchecked and they are listed on About → Working Group.',
         },
