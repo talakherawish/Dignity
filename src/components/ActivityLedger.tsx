@@ -1,7 +1,7 @@
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { ForumAdditionalInfo, hasAdditionalInfo } from "@/components/ForumAdditionalInfo";
-import { FlipDay } from "@/components/FlipDay";
 import { FormattedText, RichText } from "@/components/RichText";
+import { RollInNumber } from "@/components/RollingNumber";
 import { TranslationNotice } from "@/components/TranslationNotice";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";
 import {
@@ -59,8 +59,6 @@ function dateParts(iso: string, lang: Lang) {
   if (!iso || Number.isNaN(date.getTime())) return null;
   return {
     day: date.toLocaleDateString(locale, { day: "numeric", numberingSystem: "latn" }),
-    /** The same day as a number, for the split-flap tiles (see FlipDay). */
-    dayNumber: date.getDate(),
     month:
       lang === "ar"
         ? arabicDualMonthName(date.getMonth())
@@ -177,10 +175,13 @@ function ActivityEntry({
       <div className="pt-1">
         {parts ? (
           <>
-            <FlipDay day={parts.dayNumber} label={`${parts.day} ${parts.month}`} />
+            <span className="block font-serif text-3xl leading-none text-primary md:text-[2.6rem]">
+              <span className="sr-only">{parts.day}</span>
+              <RollInNumber value={parts.day} />
+            </span>
             <span
               className={
-                "mt-2 block uppercase tracking-[0.16em] text-muted-foreground " +
+                "mt-2 block uppercase tracking-[0.16em] text-[color:var(--brand-magenta)] " +
                 // Small uppercase Arabic reads as barely legible at the same
                 // size Latin text holds up fine at, so it gets a size step up.
                 (isArabic ? "text-[17px] md:text-[15px]" : "text-[10px] md:text-[11px]")
@@ -241,7 +242,11 @@ function ActivityEntry({
     /* No rule under each entry: the year rules alone divide the page, and a
        line under every row turned a short list into a stack of boxes. The
        vertical rhythm does the separating instead. */
-    <li ref={entryRef} className="group relative">
+    // Scrolled to, it stops clear of the site header and the year stuck under it.
+    <li
+      ref={entryRef}
+      className="group relative scroll-mt-[8rem] sm:scroll-mt-[9.5rem] lg:scroll-mt-[11rem]"
+    >
       {expandable ? (
         <button
           type="button"
@@ -394,12 +399,24 @@ export function ActivityLedger({
           {empty}
         </p>
       ) : (
+        // The years and their lists are siblings, all in this one box, so each
+        // year sticks under the site header for as long as the list lasts and
+        // the next year, coming up behind it, slides over it and takes its
+        // place. Inside a box of its own, each year could only stick until the
+        // end of its own entries. Its background covers the entries scrolling
+        // under it, and the year before it.
         <div dir={isArabic ? "rtl" : "ltr"}>
-          {groups.map((group) => (
-            <section key={group.key} className="pt-10 first:pt-0">
-              <div className="flex items-baseline gap-4 pb-1 md:gap-6">
-                <h2 className="font-serif text-4xl leading-none text-primary/20 tabular-nums md:text-5xl">
-                  {group.label}
+          {groups.map((group, index) => (
+            <Fragment key={group.key}>
+              <div
+                className={
+                  "sticky top-[65px] z-10 flex items-baseline gap-4 bg-background pt-3 pb-2 sm:top-[85px] md:gap-6 lg:top-[106px] " +
+                  (index > 0 ? "mt-10" : "")
+                }
+              >
+                <h2 className="font-serif text-4xl leading-none text-primary/20 md:text-5xl">
+                  <span className="sr-only">{group.label}</span>
+                  <RollInNumber value={group.label} />
                 </h2>
                 <span aria-hidden="true" className="h-px flex-1 bg-border" />
               </div>
@@ -428,7 +445,7 @@ export function ActivityLedger({
                   />
                 ))}
               </ul>
-            </section>
+            </Fragment>
           ))}
         </div>
       )}
