@@ -125,6 +125,7 @@ function ArticleRow({
                   alt={imageAlt}
                   loading="lazy"
                   className={ARTICLE_IMAGE}
+                  style={article.imageStyle}
                 />
                 {/* Says the picture opens larger: it is cropped here. */}
                 <span className="absolute bottom-3 end-3 inline-flex h-9 w-9 items-center justify-center rounded-full bg-black/55 text-white opacity-80 transition-opacity group-hover/image:opacity-100">

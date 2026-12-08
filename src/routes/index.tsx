@@ -200,8 +200,11 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
           key={article.id}
           src={article.image}
           srcSet={article.imageSrcSet}
-          sizes="(min-width: 1024px) 50vw, 100vw"
+          sizes="(min-width: 1024px) 67vw, 100vw"
           alt={title}
+          // The part of the picture the editor chose to show (see coverStyle):
+          // wide and tall covers alike fill this frame by cropping.
+          style={article.imageStyle}
           className="absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03]"
         />
         <span
@@ -239,6 +242,20 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
       )}
     </div>
   );
+}
+
+/**
+ * How the row is split between the photo carousel and the list of titles from
+ * md: up. With all four titles they share it equally; with fewer, the list
+ * needs less room and the pictures get more of it, so a short list doesn't sit
+ * in a half-empty column beside a cramped picture. (No titles at all: the
+ * carousel takes the whole row -- see below.) The admin's Position the Cover
+ * Image previews use the same split (desktopRatio in ImageFramer.tsx).
+ */
+function newsColumns(headlines: number): string {
+  if (headlines >= HEADLINE_COUNT) return "1fr 1fr";
+  if (headlines === 3) return "3fr 2fr";
+  return "2fr 1fr";
 }
 
 function LatestNewsAndAnnouncements() {
@@ -309,7 +326,9 @@ function LatestNewsAndAnnouncements() {
   // h-full resolves against that row.
   return (
     <div
-      className="flex flex-col gap-8 md:grid md:h-full md:min-h-0 md:grid-cols-[1fr_1fr] md:gap-12"
+      className="flex flex-col gap-8 md:grid md:h-full md:min-h-0 md:gap-12"
+      // Only takes effect from md:, where this is a grid; below it, a flex column ignores it.
+      style={{ gridTemplateColumns: newsColumns(headlineArticles.length) }}
       dir={isArabic ? "rtl" : "ltr"}
     >
       <div className="h-72 shrink-0 sm:h-96 md:contents">
@@ -437,6 +456,112 @@ function posterPreview(item: PayloadPublication): PayloadMedia | undefined {
   return imageIsPhoto ? item.image : (item.image?.thumbnail ?? item.file?.thumbnail);
 }
 
+/** How fast the row drifts on its own, how long it rests at each end, and how
+ * long it waits after someone scrolls it by hand before drifting again. */
+const DRIFT_PX_PER_SECOND = 24;
+const DRIFT_END_PAUSE_MS = 2500;
+const DRIFT_RESUME_MS = 4000;
+
+/**
+ * Slowly drifts a horizontal scroller to its end and back, so the
+ * publications row moves a little on its own. Manual scrolling works as
+ * before and wins: the drift stops while the pointer is over the row or
+ * something in it has keyboard focus, and waits a few seconds after a swipe,
+ * wheel, click or key before carrying on from wherever it was left. It only
+ * runs while the row is on screen and the tab is visible, and not at all for
+ * readers who ask their system for reduced motion.
+ *
+ * The row's scroll snapping is switched off while it drifts -- snapping would
+ * pull each small step straight back to the nearest card.
+ */
+function useDrift(ref: React.RefObject<HTMLDivElement | null>, active: boolean, rtl: boolean) {
+  useEffect(() => {
+    const el = ref.current;
+    if (!active || !el) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const area = el.parentElement ?? el;
+
+    // In a dir="rtl" scroller the start is scrollLeft 0 and the rest of the
+    // row is at negative values, so the drift works on the distance from the
+    // start (pos) and turns it into a scrollLeft with the sign.
+    const sign = rtl ? -1 : 1;
+    let pos = Math.abs(el.scrollLeft);
+    let written = el.scrollLeft;
+    let direction = 1;
+    let restUntil = 0;
+    let last = 0;
+    let visible = false;
+    let hovered = false;
+    let focused = false;
+    let frame = 0;
+
+    const step = (now: number) => {
+      frame = requestAnimationFrame(step);
+      const elapsed = last ? Math.min(now - last, 100) : 0;
+      last = now;
+      if (!visible || hovered || focused || document.hidden || now < restUntil) return;
+      const max = el.scrollWidth - el.clientWidth;
+      if (max <= 1) return;
+      // Moved by something else since the last step (a nudge button, the
+      // keyboard): carry on from there.
+      if (Math.abs(el.scrollLeft - written) > 2) pos = Math.abs(el.scrollLeft);
+      pos += (direction * DRIFT_PX_PER_SECOND * elapsed) / 1000;
+      if (pos >= max) {
+        pos = max;
+        direction = -1;
+        restUntil = now + DRIFT_END_PAUSE_MS;
+      } else if (pos <= 0) {
+        pos = 0;
+        direction = 1;
+        restUntil = now + DRIFT_END_PAUSE_MS;
+      }
+      el.scrollLeft = sign * pos;
+      written = el.scrollLeft;
+    };
+
+    const hold = () => {
+      restUntil = performance.now() + DRIFT_RESUME_MS;
+    };
+    const enter = () => (hovered = true);
+    const leave = () => {
+      hovered = false;
+      hold();
+    };
+    const focusIn = () => (focused = true);
+    const focusOut = () => {
+      focused = false;
+      hold();
+    };
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        visible = entry.isIntersecting;
+      },
+      { threshold: 0.25 },
+    );
+
+    observer.observe(el);
+    el.style.scrollSnapType = "none";
+    area.addEventListener("mouseenter", enter);
+    area.addEventListener("mouseleave", leave);
+    area.addEventListener("focusin", focusIn);
+    area.addEventListener("focusout", focusOut);
+    const interactions = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const;
+    for (const type of interactions) area.addEventListener(type, hold, { passive: true });
+    frame = requestAnimationFrame(step);
+
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      el.style.scrollSnapType = "";
+      area.removeEventListener("mouseenter", enter);
+      area.removeEventListener("mouseleave", leave);
+      area.removeEventListener("focusin", focusIn);
+      area.removeEventListener("focusout", focusOut);
+      for (const type of interactions) area.removeEventListener(type, hold);
+    };
+  }, [ref, active, rtl]);
+}
+
 function PostersShowcase() {
   const { t, isArabic } = useLanguage();
   const scrollerRef = useRef<HTMLDivElement>(null);
@@ -465,6 +590,8 @@ function PostersShowcase() {
     })
     .filter((p) => p.image)
     .slice(0, POSTER_COUNT);
+
+  useDrift(scrollerRef, posters.length > 1, isArabic);
 
   // Payload is the only source, same as everywhere else on this page -- no
   // posters published yet means no section, not a row of empty frames.

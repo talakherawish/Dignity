@@ -25,6 +25,8 @@ import { default as default_6af2e4ec27d0cc42b85ea86dff6e6bb0 } from '../../../co
 import { default as default_e316634559b00be60c92dc913976e85f } from '../../../components/admin/WorkingGroupPageCell'
 import { default as default_26c98d4a38c76e7254ee325c3187dc4e } from '../../../components/admin/PageTextPanel'
 import { default as default_bc3ed280aa59f305961da200e222ce70 } from '../../../components/admin/WorkingGroupVisibilityActions'
+import { default as default_07f2a53af18980add2d97ec4c7c32a3a } from '../../../components/admin/ImageFramer'
+import { default as default_6420a85a277cef1519d99ff7fc5df210 } from '../../../components/admin/HomepagePlacement'
 import { default as default_f1a766711852d5c8121b5b52ffd6ad0b } from '../../../components/admin/PhotoTagger'
 import { default as default_c3e7cb14ab8f6f3c5a94d92c111abef2 } from '../../../components/admin/SubjectTitleCell'
 import { default as default_6db129b3884f297b8b4b113ca6caeb86 } from '../../../components/admin/SubjectActions'
@@ -64,6 +66,8 @@ export const importMap = {
   "/components/admin/WorkingGroupPageCell#default": default_e316634559b00be60c92dc913976e85f,
   "/components/admin/PageTextPanel#default": default_26c98d4a38c76e7254ee325c3187dc4e,
   "/components/admin/WorkingGroupVisibilityActions#default": default_bc3ed280aa59f305961da200e222ce70,
+  "/components/admin/ImageFramer#default": default_07f2a53af18980add2d97ec4c7c32a3a,
+  "/components/admin/HomepagePlacement#default": default_6420a85a277cef1519d99ff7fc5df210,
   "/components/admin/PhotoTagger#default": default_f1a766711852d5c8121b5b52ffd6ad0b,
   "/components/admin/SubjectTitleCell#default": default_c3e7cb14ab8f6f3c5a94d92c111abef2,
   "/components/admin/SubjectActions#default": default_6db129b3884f297b8b4b113ca6caeb86,

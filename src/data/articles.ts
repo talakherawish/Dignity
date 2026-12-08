@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import type { Language } from "@/contexts/LanguageContext";
 import {
   extractText,
@@ -17,6 +18,8 @@ export type Article = {
   image: string;
   /** Smaller copies of `image` for an <img srcset> -- see mediaSrcSet. */
   imageSrcSet?: string;
+  /** Where the cover sits in a cropped frame, as the editor placed it -- see coverStyle. */
+  imageStyle?: CSSProperties;
   date: Record<ArticleLang, string>;
   title: Record<ArticleLang, string>;
   excerpt: Record<ArticleLang, string>;
@@ -25,6 +28,30 @@ export type Article = {
   body: Record<ArticleLang, string[]>;
 };
 
+/**
+ * The crop an editor chose for a cover image (the Position the Cover Image
+ * tool on a news entry in the admin), for an <img> with object-fit: cover.
+ *
+ * x and y are the point of the picture to keep in view, as % of its width and
+ * height: object-position lines that point of the picture up with the same
+ * point of the frame, and the zoom scales around it, so the point never
+ * moves and the frame is always filled -- any x, y in 0-100 and zoom >= 1
+ * shows no empty edge. The admin's previews draw it the same way.
+ */
+export function coverStyle(frame: PayloadNews["imageFrame"]): CSSProperties | undefined {
+  if (!frame) return undefined;
+  const pct = (n: unknown) =>
+    typeof n === "number" && isFinite(n) ? Math.min(100, Math.max(0, n)) : 50;
+  const x = pct(frame.x);
+  const y = pct(frame.y);
+  const zoom = typeof frame.zoom === "number" && frame.zoom > 1 ? Math.min(frame.zoom, 3) : 1;
+  return {
+    objectPosition: `${x}% ${y}%`,
+    transformOrigin: `${x}% ${y}%`,
+    ...(zoom > 1 ? { transform: `scale(${zoom})` } : {}),
+  };
+}
+
 /** Adapt a Payload news entry to the local Article shape the homepage carousel and the news listing render. */
 export function mapPayloadNews(pa: PayloadNews): Article {
   const image = mediaUrl(pa.image) || "";
@@ -32,6 +59,7 @@ export function mapPayloadNews(pa: PayloadNews): Article {
     id: pa.id,
     image,
     imageSrcSet: mediaSrcSet(pa.image),
+    imageStyle: coverStyle(pa.imageFrame),
     date: { en: formatDate(pa.date, "en"), ar: formatDate(pa.date, "ar") },
     title: { en: pa.title, ar: pa.titleAr ?? pa.title },
     excerpt: { en: pa.excerpt ?? "", ar: pa.excerptAr ?? pa.excerpt ?? "" },

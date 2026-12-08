@@ -2298,8 +2298,24 @@ export interface News {
     [k: string]: unknown;
   } | null;
   image?: (string | null) | Media;
-  homepageSpot?: ('none' | 'withImage' | 'titleOnly') | null;
-  homepagePosition?: number | null;
+  imageFrame?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
+  homepagePlacement?:
+    | {
+        [k: string]: unknown;
+      }
+    | unknown[]
+    | string
+    | number
+    | boolean
+    | null;
   /**
    * Read-only. Reflects the Publish / Save as Draft state above.
    */
@@ -3320,8 +3336,8 @@ export interface NewsSelect<T extends boolean = true> {
   content?: T;
   contentAr?: T;
   image?: T;
-  homepageSpot?: T;
-  homepagePosition?: T;
+  imageFrame?: T;
+  homepagePlacement?: T;
   publicationStatus?: T;
   updatedBy?: T;
   createdBy?: T;

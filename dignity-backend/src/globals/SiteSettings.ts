@@ -5,8 +5,8 @@ const MAX_FEATURED_PARTICIPANTS = 3
 
 // How many of each the homepage has room for -- the same numbers the website
 // uses (HEADLINE_COUNT, CAROUSEL_COUNT and POSTER_COUNT in its routes/index.tsx).
-export const MAX_HOME_NEWS_HEADLINES = 4
-export const MAX_HOME_NEWS_CAROUSEL = 6
+import { MAX_HOME_NEWS_CAROUSEL, MAX_HOME_NEWS_HEADLINES } from '../lib/homepageLimits'
+export { MAX_HOME_NEWS_CAROUSEL, MAX_HOME_NEWS_HEADLINES }
 const MAX_HOME_PUBLICATIONS = 10
 
 const PUBLICATION_COLLECTIONS = [
@@ -225,9 +225,7 @@ export const SiteSettings: GlobalConfig = {
               ...pair('forumTypeConference', 'Conference'),
               ...pair('forumTypeEncounters', 'Encounters'),
             ]),
-            section('Any Page', [
-              ...pair('contentUntranslated', 'Notice: Not Translated Yet'),
-            ]),
+            section('Any Page', [...pair('contentUntranslated', 'Notice: Not Translated Yet')]),
           ],
         },
       ],

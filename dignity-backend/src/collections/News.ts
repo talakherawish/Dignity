@@ -17,8 +17,8 @@ export const News: CollectionConfig = {
   versions: {
     drafts: true,
   },
-  // The entry's own Homepage section edits the homepage lists in Site
-  // Settings -- see src/hooks/newsHomepage.ts.
+  // The entry's own Homepage section shows and edits the homepage lists in
+  // Site Settings -- see src/hooks/newsHomepage.ts.
   hooks: {
     afterChange: [syncHomepagePlace],
     afterDelete: [removeFromHomepage],
@@ -85,6 +85,19 @@ export const News: CollectionConfig = {
         type: 'upload',
         relationTo: 'media',
         label: 'Cover Image',
+      },
+      {
+        // Which part of the cover shows where the site crops it (the homepage
+        // carousel, the News & Announcements page): the point to keep in view
+        // and how far to zoom in, set by dragging in ImageFramer. Read by the
+        // website's coverStyle (src/data/articles.ts).
+        name: 'imageFrame',
+        type: 'json',
+        label: 'Position the Cover Image',
+        admin: {
+          condition: (data) => Boolean(data?.image),
+          components: { Field: '/components/admin/ImageFramer' },
+        },
       },
     ]),
     section('Homepage', homepageFields),

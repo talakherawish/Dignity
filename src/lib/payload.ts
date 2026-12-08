@@ -46,6 +46,8 @@ export type PayloadNews = {
   content?: unknown;
   contentAr?: unknown;
   image?: PayloadMedia;
+  /** Which part of the cover shows where it's cropped -- see coverStyle in data/articles. */
+  imageFrame?: { x?: number; y?: number; zoom?: number } | null;
 };
 
 type PayloadGalleryItem = {
