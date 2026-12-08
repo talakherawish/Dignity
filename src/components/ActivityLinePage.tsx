@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ForumGrid } from "./ForumGrid";
 import { OutputSection, PublicationGrid } from "./OutputSection";
 import { PageIntro } from "./PageIntro";
-import { PageLayout, PageHero } from "./PageLayout";
+import { BackdropHero, PageLayout, PageHero } from "./PageLayout";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   hasProse,
@@ -57,6 +57,10 @@ export function ActivityLinePage({
   const titleFormatted = item ? formatted(item, "title", lang === "ar") : { text: fallbackTitle };
   const title = titleFormatted.text;
   const image = mediaUrl(item?.image);
+  const imageSrcSet = mediaSrcSet(item?.image);
+  // Chosen per page in the admin, under its featured image (ActivityLines.ts
+  // in the backend): full screen behind the title, or above the write-up.
+  const imageAsBackdrop = !!image && item?.imageDisplay === "backdrop";
   // The visitor's own language only, matching how a Research area's page
   // reads: an entry written up only in the other language is announced as
   // untranslated rather than silently served in it.
@@ -76,19 +80,32 @@ export function ActivityLinePage({
 
   return (
     <PageLayout>
-      <PageHero
-        eyebrow={eyebrow}
-        eyebrowColor={eyebrowColor}
-        title={<FormattedText {...titleFormatted} />}
-      />
+      {imageAsBackdrop ? (
+        <BackdropHero
+          eyebrow={eyebrow}
+          eyebrowColor={eyebrowColor}
+          title={<FormattedText {...titleFormatted} />}
+          image={image}
+          imageSrcSet={imageSrcSet}
+          zoom={item?.imageZoom !== false}
+          focus={item?.imageFocus ?? "center"}
+          shade={item?.imageShade ?? "medium"}
+        />
+      ) : (
+        <PageHero
+          eyebrow={eyebrow}
+          eyebrowColor={eyebrowColor}
+          title={<FormattedText {...titleFormatted} />}
+        />
+      )}
 
       <article
         className={"max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-12" + (isArabic ? " text-right" : "")}
       >
         <PageIntro
           title={title}
-          image={image}
-          imageSrcSet={mediaSrcSet(item?.image)}
+          image={imageAsBackdrop ? "" : image}
+          imageSrcSet={imageSrcSet}
           body={body}
           untranslated={untranslated}
         />

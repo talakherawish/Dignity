@@ -262,6 +262,98 @@ mark.search-mark {
   }
 }
 
+/* A research line with more than eight people shows them as one row that
+   drifts past in a loop -- see ResearchTeam.tsx, which renders the row twice
+   so the second copy follows the first in without a gap. Paused while the
+   pointer or keyboard focus is on it; still for anyone who asks for less
+   motion (the component shows its still grid instead). */
+.team-marquee {
+  display: flex;
+  width: max-content;
+  animation: team-marquee var(--team-marquee-duration, 40s) linear infinite;
+}
+
+.team-marquee:dir(rtl) {
+  animation-name: team-marquee-rtl;
+}
+
+.team-marquee-viewport:hover .team-marquee,
+.team-marquee-viewport:focus-within .team-marquee {
+  animation-play-state: paused;
+}
+
+@keyframes team-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes team-marquee-rtl {
+  to {
+    transform: translateX(50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-marquee {
+    animation: none;
+  }
+}
+
+/* The full-screen image at the top of the Idea Factory and Windsor-Birzeit
+   pages (BackdropHero in PageLayout.tsx): it starts a little enlarged and
+   settles to its natural size over twenty seconds, while the title rises in
+   over it and a chevron below nods towards the page. All still for anyone
+   who asks for less motion. */
+.backdrop-zoom {
+  transform: scale(1.1);
+  animation: backdrop-zoom 20s ease-out forwards;
+}
+
+@keyframes backdrop-zoom {
+  to {
+    transform: scale(1);
+  }
+}
+
+.backdrop-rise {
+  animation: backdrop-rise 1.1s cubic-bezier(0.2, 0.75, 0.2, 1) both;
+}
+
+@keyframes backdrop-rise {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+
+.backdrop-cue {
+  animation: backdrop-cue 1.8s ease-in-out infinite;
+}
+
+@keyframes backdrop-cue {
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .backdrop-zoom {
+    animation: none;
+    transform: none;
+  }
+  .backdrop-rise,
+  .backdrop-cue {
+    animation: none;
+  }
+}
+
 /* Forum poster cards grow and shrink in place -- see ForumGrid.tsx. Only the
    cards animate (each carries its own view-transition-name); the page around
    them just takes its new layout rather than cross-fading between the two,

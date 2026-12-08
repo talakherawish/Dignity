@@ -118,6 +118,11 @@ type PayloadActivityLine = {
   content?: unknown;
   contentAr?: unknown;
   image?: PayloadMedia;
+  /** Set in the admin under the featured image -- see BackdropHero. */
+  imageDisplay?: "backdrop" | "inline" | null;
+  imageZoom?: boolean | null;
+  imageFocus?: "center" | "top" | "bottom" | null;
+  imageShade?: "light" | "medium" | "dark" | null;
   relatedForums?: (PayloadActivity | string)[];
   relatedBooks?: (PayloadPublication | string)[];
   relatedPapers?: (PayloadPublication | string)[];

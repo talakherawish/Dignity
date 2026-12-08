@@ -1035,6 +1035,22 @@ export interface TaskForceAi {
   } | null;
   image?: (string | null) | Media;
   /**
+   * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
+   */
+  imageDisplay?: ('backdrop' | 'inline') | null;
+  /**
+   * Starts slightly enlarged and settles over 20 seconds.
+   */
+  imageZoom?: boolean | null;
+  /**
+   * The part of the image kept on screen when it is cropped to fit.
+   */
+  imageFocus?: ('center' | 'top' | 'bottom') | null;
+  /**
+   * Darker keeps the white title readable over a bright image.
+   */
+  imageShade?: ('light' | 'medium' | 'dark') | null;
+  /**
    * Seminars, roundtables, workshops, and conferences related to this. Shown under this page's Activities section.
    */
   relatedForums?: (string | Forum)[] | null;
@@ -1280,6 +1296,22 @@ export interface IdeaFactory {
   } | null;
   image?: (string | null) | Media;
   /**
+   * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
+   */
+  imageDisplay?: ('backdrop' | 'inline') | null;
+  /**
+   * Starts slightly enlarged and settles over 20 seconds.
+   */
+  imageZoom?: boolean | null;
+  /**
+   * The part of the image kept on screen when it is cropped to fit.
+   */
+  imageFocus?: ('center' | 'top' | 'bottom') | null;
+  /**
+   * Darker keeps the white title readable over a bright image.
+   */
+  imageShade?: ('light' | 'medium' | 'dark') | null;
+  /**
    * Seminars, roundtables, workshops, and conferences related to this. Shown under this page's Activities section.
    */
   relatedForums?: (string | Forum)[] | null;
@@ -1504,6 +1536,22 @@ export interface WindsorBirzeit {
     [k: string]: unknown;
   } | null;
   image?: (string | null) | Media;
+  /**
+   * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
+   */
+  imageDisplay?: ('backdrop' | 'inline') | null;
+  /**
+   * Starts slightly enlarged and settles over 20 seconds.
+   */
+  imageZoom?: boolean | null;
+  /**
+   * The part of the image kept on screen when it is cropped to fit.
+   */
+  imageFocus?: ('center' | 'top' | 'bottom') | null;
+  /**
+   * Darker keeps the white title readable over a bright image.
+   */
+  imageShade?: ('light' | 'medium' | 'dark') | null;
   /**
    * Seminars, roundtables, workshops, and conferences related to this. Shown under this page's Activities section.
    */
@@ -3511,6 +3559,10 @@ export interface WindsorBirzeitSelect<T extends boolean = true> {
   content?: T;
   contentAr?: T;
   image?: T;
+  imageDisplay?: T;
+  imageZoom?: T;
+  imageFocus?: T;
+  imageShade?: T;
   relatedForums?: T;
   relatedBooks?: T;
   relatedPapers?: T;
@@ -3538,6 +3590,10 @@ export interface IdeaFactorySelect<T extends boolean = true> {
   content?: T;
   contentAr?: T;
   image?: T;
+  imageDisplay?: T;
+  imageZoom?: T;
+  imageFocus?: T;
+  imageShade?: T;
   relatedForums?: T;
   relatedBooks?: T;
   relatedPapers?: T;
@@ -3565,6 +3621,10 @@ export interface TaskForceAiSelect<T extends boolean = true> {
   content?: T;
   contentAr?: T;
   image?: T;
+  imageDisplay?: T;
+  imageZoom?: T;
+  imageFocus?: T;
+  imageShade?: T;
   relatedForums?: T;
   relatedBooks?: T;
   relatedPapers?: T;

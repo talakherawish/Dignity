@@ -30,7 +30,20 @@ const ACTIVITY_LINE_OUTPUTS = [
   { field: 'relatedPosters', relationTo: 'posters' },
 ] as const satisfies { field: string; relationTo: CollectionSlug }[]
 
-function activityLineFields(): Field[] {
+type ImageDisplay = 'backdrop' | 'inline'
+
+/** The featured-image settings show only while the image is set full screen. */
+const showAsBackdrop = (data: Partial<Record<string, unknown>> | undefined) =>
+  !!data?.image && data?.imageDisplay === 'backdrop'
+
+/**
+ * `imageDisplay` is the page's own default for how its featured image is
+ * shown. A default here is not only for new documents: the Mongo adapter fills
+ * it in when it reads one that has no value stored (see the long note on
+ * hideFromWorkingGroupPage in Participants.ts), so the page that already
+ * exists in each collection reads as this until an editor picks otherwise.
+ */
+function activityLineFields(imageDisplay: ImageDisplay): Field[] {
   return [
     section('Page', [
       {
@@ -60,6 +73,72 @@ function activityLineFields(): Field[] {
         type: 'upload',
         relationTo: 'media',
         label: 'Featured Image',
+      },
+      // How the page's top looks -- see BackdropHero in the website's
+      // PageLayout.tsx, which reads these four.
+      {
+        name: 'imageDisplay',
+        type: 'radio',
+        label: 'How the featured image is shown',
+        defaultValue: imageDisplay,
+        options: [
+          { label: 'Full screen behind the title', value: 'backdrop' },
+          { label: 'Above the write-up', value: 'inline' },
+        ],
+        admin: {
+          layout: 'horizontal',
+          condition: (data) => !!data?.image,
+          description:
+            'Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.',
+        },
+      },
+      {
+        type: 'row',
+        fields: [
+          {
+            name: 'imageZoom',
+            type: 'checkbox',
+            label: 'Slow zoom',
+            defaultValue: true,
+            admin: {
+              width: '25%',
+              condition: showAsBackdrop,
+              description: 'Starts slightly enlarged and settles over 20 seconds.',
+            },
+          },
+          {
+            name: 'imageFocus',
+            type: 'select',
+            label: 'Keep in view',
+            defaultValue: 'center',
+            options: [
+              { label: 'Centre', value: 'center' },
+              { label: 'Top', value: 'top' },
+              { label: 'Bottom', value: 'bottom' },
+            ],
+            admin: {
+              width: '35%',
+              condition: showAsBackdrop,
+              description: 'The part of the image kept on screen when it is cropped to fit.',
+            },
+          },
+          {
+            name: 'imageShade',
+            type: 'select',
+            label: 'Darkening behind the title',
+            defaultValue: 'medium',
+            options: [
+              { label: 'Light', value: 'light' },
+              { label: 'Medium', value: 'medium' },
+              { label: 'Dark', value: 'dark' },
+            ],
+            admin: {
+              width: '40%',
+              condition: showAsBackdrop,
+              description: 'Darker keeps the white title readable over a bright image.',
+            },
+          },
+        ],
       },
     ]),
     section('Linked Activities and Publications', [
@@ -141,6 +220,7 @@ function activityLineCollection(
   singular: string,
   plural: string,
   mirrorField: string,
+  imageDisplay: ImageDisplay,
 ): CollectionConfig {
   return {
     slug,
@@ -171,7 +251,7 @@ function activityLineCollection(
       update: ({ req }) => !!req.user,
       delete: ({ req }) => !!req.user,
     },
-    fields: activityLineFields(),
+    fields: activityLineFields(imageDisplay),
   }
 }
 
@@ -180,6 +260,7 @@ export const TaskForceAI = activityLineCollection(
   'Task Force on AI',
   'Task Force on AI',
   'taskForceAILines',
+  'inline',
 )
 
 export const IdeaFactory = activityLineCollection(
@@ -187,6 +268,7 @@ export const IdeaFactory = activityLineCollection(
   'Idea Factory',
   'Idea Factory',
   'ideaFactoryLines',
+  'backdrop',
 )
 
 export const WindsorBirzeit = activityLineCollection(
@@ -194,4 +276,5 @@ export const WindsorBirzeit = activityLineCollection(
   'The Windsor Birzeit Dignity Initiative',
   'The Windsor Birzeit Dignity Initiative',
   'windsorBirzeitLines',
+  'backdrop',
 )
