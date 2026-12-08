@@ -225,6 +225,8 @@ export const Participants: CollectionConfig = {
         admin: {
           layout: 'horizontal',
           disableListFilter: true,
+          // A switch in the list: click to show or hide that person.
+          components: { Cell: '/components/admin/WorkingGroupPageCell' },
           description:
             'Whether this person is listed on the public Working Group page. Hidden people stay published and reachable from the forums, publications and photos that credit them. Left blank on a new person: Authors and Speakers are hidden, everyone else is shown.',
         },

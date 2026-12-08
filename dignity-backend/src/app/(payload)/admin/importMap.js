@@ -22,6 +22,7 @@ import { SubscriptFeatureClient as SubscriptFeatureClient_e70f5e05f09f93e00b997e
 import { StrikethroughFeatureClient as StrikethroughFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { UnderlineFeatureClient as UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864 } from '@payloadcms/richtext-lexical/client'
 import { default as default_6af2e4ec27d0cc42b85ea86dff6e6bb0 } from '../../../components/admin/SingletonListView'
+import { default as default_e316634559b00be60c92dc913976e85f } from '../../../components/admin/WorkingGroupPageCell'
 import { default as default_26c98d4a38c76e7254ee325c3187dc4e } from '../../../components/admin/PageTextPanel'
 import { default as default_bc3ed280aa59f305961da200e222ce70 } from '../../../components/admin/WorkingGroupVisibilityActions'
 import { default as default_f1a766711852d5c8121b5b52ffd6ad0b } from '../../../components/admin/PhotoTagger'
@@ -60,6 +61,7 @@ export const importMap = {
   "@payloadcms/richtext-lexical/client#StrikethroughFeatureClient": StrikethroughFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "@payloadcms/richtext-lexical/client#UnderlineFeatureClient": UnderlineFeatureClient_e70f5e05f09f93e00b997edb1ef0c864,
   "/components/admin/SingletonListView#default": default_6af2e4ec27d0cc42b85ea86dff6e6bb0,
+  "/components/admin/WorkingGroupPageCell#default": default_e316634559b00be60c92dc913976e85f,
   "/components/admin/PageTextPanel#default": default_26c98d4a38c76e7254ee325c3187dc4e,
   "/components/admin/WorkingGroupVisibilityActions#default": default_bc3ed280aa59f305961da200e222ce70,
   "/components/admin/PhotoTagger#default": default_f1a766711852d5c8121b5b52ffd6ad0b,
