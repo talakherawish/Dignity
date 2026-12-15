@@ -115,7 +115,9 @@ function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) 
   const navigate = useNavigate();
 
   useEffect(() => {
-    if (open) inputRef.current?.focus();
+    // preventScroll: the field starts above its strip and slides in; focusing
+    // it must not scroll the page to where it is mid-animation.
+    if (open) inputRef.current?.focus({ preventScroll: true });
     else setQuery("");
   }, [open]);
 
@@ -126,28 +128,41 @@ function SearchPanel({ open, onClose }: { open: boolean; onClose: () => void }) 
     onClose();
   };
 
-  if (!open) return null;
-
+  // Always mounted, so closing can animate too: the strip opens from no height
+  // (grid rows 0fr -> 1fr) while the field slides down from above it and fades
+  // in. Out of reach of the keyboard and screen readers while shut.
   return (
-    <div id="site-search-panel" className="border-t border-border bg-background">
-      <form
-        onSubmit={handleSubmit}
-        dir={isArabic ? "rtl" : "ltr"}
-        className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3"
-      >
-        <input
-          ref={inputRef}
-          type="text"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={(e) => e.key === "Escape" && onClose()}
-          placeholder={isArabic ? "ابحث..." : "Search..."}
-          aria-label={isArabic ? "ابحث" : "Search"}
-          className={`w-full px-4 py-2 border border-border rounded-full bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent transition-colors text-sm ${
-            isArabic ? "font-arabic text-[15px] sm:text-[17px] text-right" : ""
-          }`}
-        />
-      </form>
+    <div
+      id="site-search-panel"
+      inert={!open || undefined}
+      className={
+        "grid bg-background transition-[grid-template-rows] duration-300 ease-out motion-reduce:transition-none " +
+        (open ? "grid-rows-[1fr]" : "grid-rows-[0fr]")
+      }
+    >
+      <div className={"overflow-hidden " + (open ? "border-t border-border" : "")}>
+        <form
+          onSubmit={handleSubmit}
+          dir={isArabic ? "rtl" : "ltr"}
+          className={
+            "max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3 transition-[transform,opacity] duration-300 ease-out motion-reduce:transition-none " +
+            (open ? "translate-y-0 opacity-100" : "-translate-y-full opacity-0")
+          }
+        >
+          <input
+            ref={inputRef}
+            type="text"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            onKeyDown={(e) => e.key === "Escape" && onClose()}
+            placeholder={isArabic ? "ابحث..." : "Search..."}
+            aria-label={isArabic ? "ابحث" : "Search"}
+            className={`w-full px-4 py-2 border border-border rounded-full bg-background text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-accent transition-colors text-sm ${
+              isArabic ? "font-arabic text-[15px] sm:text-[17px] text-right" : ""
+            }`}
+          />
+        </form>
+      </div>
     </div>
   );
 }
