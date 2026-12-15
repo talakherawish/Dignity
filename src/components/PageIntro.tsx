@@ -2,6 +2,7 @@ import { RichText } from "./RichText";
 import { TranslationNotice } from "./TranslationNotice";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { hasProse } from "@/lib/payload";
+import { Slideshow, type Slide } from "./Slideshow";
 
 /**
  * The top of a Research area's page and of the Task Force on AI / Idea Factory /
@@ -14,6 +15,8 @@ export function PageIntro({
   title,
   image,
   imageSrcSet,
+  slides,
+  slidesRatio,
   body,
   untranslated,
 }: {
@@ -22,6 +25,13 @@ export function PageIntro({
   image: string;
   /** Smaller copies of `image` -- see mediaSrcSet. */
   imageSrcSet?: string;
+  /**
+   * Several images to show in turn in the image's place (see Slideshow), at
+   * the first one's shape (`slidesRatio`, width over height). Takes the place
+   * of `image` when given.
+   */
+  slides?: Slide[];
+  slidesRatio?: number;
   /** The write-up in the visitor's own language. */
   body: unknown;
   /** Written up only in the other language, as opposed to not written at all. */
@@ -31,15 +41,24 @@ export function PageIntro({
 
   return (
     <>
-      {image && (
-        <img
-          src={image}
-          srcSet={imageSrcSet}
-          sizes="(min-width: 1024px) 1024px, 100vw"
-          alt={title}
-          className="w-full rounded-lg mt-8 object-cover"
-          style={{ maxHeight: "26rem" }}
-        />
+      {slides && slides.length > 0 ? (
+        <div
+          className="relative mt-8 w-full overflow-hidden rounded-lg bg-secondary"
+          style={{ aspectRatio: slidesRatio || 16 / 9, maxHeight: "26rem" }}
+        >
+          <Slideshow slides={slides} alt={title} sizes="(min-width: 1024px) 1024px, 100vw" />
+        </div>
+      ) : (
+        image && (
+          <img
+            src={image}
+            srcSet={imageSrcSet}
+            sizes="(min-width: 1024px) 1024px, 100vw"
+            alt={title}
+            className="w-full rounded-lg mt-8 object-cover"
+            style={{ maxHeight: "26rem" }}
+          />
+        )
       )}
 
       {hasProse(body) ? (

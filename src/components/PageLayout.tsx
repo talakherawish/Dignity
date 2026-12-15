@@ -1,8 +1,9 @@
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ChevronDown } from "lucide-react";
 import { SiteHeader } from "./SiteHeader";
 import { SiteFooter } from "./SiteFooter";
 import { useLanguage } from "@/contexts/LanguageContext";
+import { Slideshow, type Slide } from "./Slideshow";
 
 export function PageLayout({ children }: { children: ReactNode }) {
   return (
@@ -35,8 +36,7 @@ export function BackdropHero({
   eyebrow,
   eyebrowColor,
   title,
-  image,
-  imageSrcSet,
+  slides,
   zoom = true,
   focus = "center",
   shade = "medium",
@@ -44,8 +44,8 @@ export function BackdropHero({
   eyebrow?: string;
   eyebrowColor?: string;
   title: ReactNode;
-  image: string;
-  imageSrcSet?: string;
+  /** One image, or several shown in turn -- see Slideshow. */
+  slides: Slide[];
   /** Settle slowly from a slight zoom as the page opens. */
   zoom?: boolean;
   /** The part of the image kept on screen when it is cropped to fit. */
@@ -54,20 +54,36 @@ export function BackdropHero({
   shade?: keyof typeof SHADES;
 }) {
   const { isArabic } = useLanguage();
+  // Exactly the screen below the header, whatever height the header has at
+  // this width: measured, since a guessed height left a strip of the page
+  // showing under the image on screens where the header came out taller. The
+  // guess stays as the first paint's, before the page has been measured.
+  const ref = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const fit = () => {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      el.style.setProperty("--hero-top", `${Math.round(top)}px`);
+    };
+    fit();
+    window.addEventListener("resize", fit);
+    return () => window.removeEventListener("resize", fit);
+  }, []);
   return (
-    <section className="relative isolate flex h-[calc(100svh-6.75rem)] min-h-[480px] max-h-[960px] items-end overflow-hidden bg-primary">
-      <img
-        src={image}
-        srcSet={imageSrcSet}
-        sizes="100vw"
-        alt=""
-        fetchPriority="high"
-        className={
-          "absolute inset-0 -z-10 h-full w-full object-cover " +
-          (FOCUS[focus] ?? FOCUS.center) +
-          (zoom ? " backdrop-zoom" : "")
-        }
-      />
+    <section
+      ref={ref}
+      className="relative isolate flex h-[calc(100svh-var(--hero-top,6.75rem))] min-h-[480px] items-end overflow-hidden bg-primary"
+    >
+      <div className="absolute inset-0 -z-10">
+        <Slideshow
+          slides={slides}
+          sizes="100vw"
+          zoom={zoom}
+          priority
+          imgClassName={FOCUS[focus] ?? FOCUS.center}
+        />
+      </div>
       {/* Darkens towards the bottom, where the title sits, and a touch at the
           top under the header. */}
       <div

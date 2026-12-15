@@ -32,9 +32,12 @@ const ACTIVITY_LINE_OUTPUTS = [
 
 type ImageDisplay = 'backdrop' | 'inline'
 
-/** The featured-image settings show only while the image is set full screen. */
+/** The featured-image settings show only while there is an image, set full screen. */
+const hasImage = (data: Partial<Record<string, unknown>> | undefined) =>
+  (Array.isArray(data?.images) && data.images.length > 0) || !!data?.image
+
 const showAsBackdrop = (data: Partial<Record<string, unknown>> | undefined) =>
-  !!data?.image && data?.imageDisplay === 'backdrop'
+  hasImage(data) && data?.imageDisplay === 'backdrop'
 
 /**
  * `imageDisplay` is the page's own default for how its featured image is
@@ -68,11 +71,50 @@ function activityLineFields(imageDisplay: ImageDisplay, extraSections: Field[]):
         type: 'richText',
         label: 'Content (Arabic / المحتوى بالعربية)',
       },
+      // Several images, shown one after another as a slow crossfade every five
+      // seconds, in the order they are dragged into here. `image` below is the
+      // field this replaced: kept, hidden, so a page saved before this still
+      // shows its one image here and everything that reads `image` keeps
+      // working, always holding the first of these.
+      {
+        name: 'images',
+        type: 'upload',
+        relationTo: 'media',
+        hasMany: true,
+        label: 'Featured Images',
+        admin: {
+          description:
+            'One image, or several to show as a slideshow that fades to the next every 5 seconds. Drag to change their order; the first is shown first.',
+        },
+        hooks: {
+          // A page saved before this field existed has only `image`: show it here.
+          afterRead: [
+            ({ value, siblingData }) =>
+              Array.isArray(value) && value.length > 0
+                ? value
+                : siblingData?.image
+                  ? [siblingData.image]
+                  : value,
+          ],
+        },
+      },
       {
         name: 'image',
         type: 'upload',
         relationTo: 'media',
         label: 'Featured Image',
+        admin: { hidden: true },
+        hooks: {
+          // Always the first of Featured Images, or none when they are cleared.
+          beforeChange: [
+            ({ value, siblingData }) => {
+              const images = siblingData?.images
+              if (!Array.isArray(images)) return value
+              const first = images[0]
+              return first ? (typeof first === 'object' ? first.id : first) : null
+            },
+          ],
+        },
       },
       // How the page's top looks -- see BackdropHero in the website's
       // PageLayout.tsx, which reads these four.
@@ -87,7 +129,7 @@ function activityLineFields(imageDisplay: ImageDisplay, extraSections: Field[]):
         ],
         admin: {
           layout: 'horizontal',
-          condition: (data) => !!data?.image,
+          condition: hasImage,
           description:
             'Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.',
         },

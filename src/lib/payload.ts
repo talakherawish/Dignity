@@ -118,6 +118,8 @@ type PayloadActivityLine = {
   content?: unknown;
   contentAr?: unknown;
   image?: PayloadMedia;
+  /** Featured Images, shown in turn in this order; `image` is always the first. */
+  images?: (PayloadMedia | string)[];
   /** Set in the admin under the featured image -- see BackdropHero. */
   imageDisplay?: "backdrop" | "inline" | null;
   imageZoom?: boolean | null;

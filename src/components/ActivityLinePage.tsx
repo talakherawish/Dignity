@@ -13,6 +13,7 @@ import {
   populated,
   type ActivityLine,
   type PayloadActivity,
+  type PayloadMedia,
   type PayloadParticipant,
   type PayloadPublication,
   formatted,
@@ -59,8 +60,16 @@ export function ActivityLinePage({
 
   const titleFormatted = item ? formatted(item, "title", lang === "ar") : { text: fallbackTitle };
   const title = titleFormatted.text;
-  const image = mediaUrl(item?.image);
-  const imageSrcSet = mediaSrcSet(item?.image);
+  // Featured Images in the admin, in their order, shown in turn; a page saved
+  // before there could be several has just its one `image`.
+  const pictures = populated<PayloadMedia>(item?.images);
+  if (pictures.length === 0 && item?.image) pictures.push(item.image);
+  const slides = pictures
+    .map((picture) => ({ src: mediaUrl(picture), srcSet: mediaSrcSet(picture) }))
+    .filter((slide) => slide.src);
+  const image = slides[0]?.src ?? "";
+  const slidesRatio =
+    pictures[0]?.width && pictures[0]?.height ? pictures[0].width / pictures[0].height : undefined;
   // Chosen per page in the admin, under its featured image (ActivityLines.ts
   // in the backend): full screen behind the title, or above the write-up.
   const imageAsBackdrop = !!image && item?.imageDisplay === "backdrop";
@@ -96,8 +105,7 @@ export function ActivityLinePage({
           eyebrow={eyebrow}
           eyebrowColor={eyebrowColor}
           title={<FormattedText {...titleFormatted} />}
-          image={image}
-          imageSrcSet={imageSrcSet}
+          slides={slides}
           zoom={item?.imageZoom !== false}
           focus={item?.imageFocus ?? "center"}
           shade={item?.imageShade ?? "medium"}
@@ -115,8 +123,9 @@ export function ActivityLinePage({
       >
         <PageIntro
           title={title}
-          image={imageAsBackdrop ? "" : image}
-          imageSrcSet={imageSrcSet}
+          image=""
+          slides={imageAsBackdrop ? [] : slides}
+          slidesRatio={slidesRatio}
           body={body}
           untranslated={untranslated}
         />

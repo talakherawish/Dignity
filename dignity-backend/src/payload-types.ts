@@ -1033,6 +1033,10 @@ export interface TaskForceAi {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * One image, or several to show as a slideshow that fades to the next every 5 seconds. Drag to change their order; the first is shown first.
+   */
+  images?: (string | Media)[] | null;
   image?: (string | null) | Media;
   /**
    * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
@@ -1298,6 +1302,10 @@ export interface IdeaFactory {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * One image, or several to show as a slideshow that fades to the next every 5 seconds. Drag to change their order; the first is shown first.
+   */
+  images?: (string | Media)[] | null;
   image?: (string | null) | Media;
   /**
    * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
@@ -1543,6 +1551,10 @@ export interface WindsorBirzeit {
     };
     [k: string]: unknown;
   } | null;
+  /**
+   * One image, or several to show as a slideshow that fades to the next every 5 seconds. Drag to change their order; the first is shown first.
+   */
+  images?: (string | Media)[] | null;
   image?: (string | null) | Media;
   /**
    * Full screen: the image fills the screen under the menu with the title over its lower edge, and can zoom out slowly as the page opens.
@@ -3566,6 +3578,7 @@ export interface WindsorBirzeitSelect<T extends boolean = true> {
   titleRichAr?: T;
   content?: T;
   contentAr?: T;
+  images?: T;
   image?: T;
   imageDisplay?: T;
   imageZoom?: T;
@@ -3597,6 +3610,7 @@ export interface IdeaFactorySelect<T extends boolean = true> {
   titleRichAr?: T;
   content?: T;
   contentAr?: T;
+  images?: T;
   image?: T;
   imageDisplay?: T;
   imageZoom?: T;
@@ -3629,6 +3643,7 @@ export interface TaskForceAiSelect<T extends boolean = true> {
   titleRichAr?: T;
   content?: T;
   contentAr?: T;
+  images?: T;
   image?: T;
   imageDisplay?: T;
   imageZoom?: T;
