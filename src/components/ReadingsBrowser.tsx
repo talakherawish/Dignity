@@ -166,10 +166,6 @@ function ReadingRow({
         <div className="min-w-0 flex-1">
           <span className={"mb-2 block text-[color:var(--brand-magenta)] " + smallCaps(isArabic)}>
             {t(TYPE_LABEL[reading.itemType] ?? "readings.type.other")}
-            {/* The language is worth naming only when it isn't the page's own. */}
-            {shown.language !== (isArabic ? "ar" : "en") && (
-              <span className="text-muted-foreground"> · {t(LANGUAGE_LABEL[shown.language])}</span>
-            )}
           </span>
           <h2
             dir={dir}
