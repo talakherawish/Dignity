@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { GalleryPage } from "@/components/GalleryPage";
-import { toGalleryPhoto } from "@/components/PhotoGallery";
+import { toGalleryPhoto } from "@/lib/gallery";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { SECTION_COLORS } from "@/lib/sectionColors";
 import { photosQuery } from "@/lib/queries";

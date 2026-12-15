@@ -12,6 +12,7 @@ import {
   type PayloadParticipant,
 } from "@/lib/payload";
 import { ParticipantLink } from "@/components/ParticipantModal";
+import { hasAdditionalInfo } from "@/lib/forums";
 
 /**
  * What a forum carries besides its write-up and photographs: the people who
@@ -35,18 +36,6 @@ function previewOf(file: PayloadForumAttachment["file"]): PayloadMedia | undefin
   if (!file) return undefined;
   if (file.mimeType?.startsWith("image/")) return file;
   return file.thumbnail;
-}
-
-/**
- * Whether an entry carries anything this block would render. Both views ask
- * before deciding an entry is worth opening: one whose only content is a
- * programme PDF still has something behind it.
- */
-export function hasAdditionalInfo(item: PayloadActivity): boolean {
-  return (
-    populated<PayloadParticipant>(item.participants).length > 0 ||
-    (item.attachments ?? []).some((attachment) => attachment.file?.url)
-  );
 }
 
 function AttachmentCard({ attachment }: { attachment: PayloadForumAttachment }) {

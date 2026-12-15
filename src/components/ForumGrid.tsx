@@ -2,7 +2,8 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react"
 import { flushSync } from "react-dom";
 import { Link } from "@tanstack/react-router";
 import { ArrowRight, Plus, X } from "lucide-react";
-import { ForumAdditionalInfo, hasAdditionalInfo } from "./ForumAdditionalInfo";
+import { ForumAdditionalInfo } from "./ForumAdditionalInfo";
+import { hasAdditionalInfo } from "@/lib/forums";
 import { RichText, FormattedText } from "./RichText";
 import { TranslationNotice } from "./TranslationNotice";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";

@@ -8,11 +8,8 @@ import { Reveal } from "@/components/Reveal";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { getField, getFormatted, mapPayloadNews, type Article } from "@/data/articles";
 import { FormattedText } from "@/components/RichText";
-import {
-  mapPayloadParticipant,
-  ParticipantModal,
-  type Participant,
-} from "@/components/ParticipantModal";
+import { ParticipantModal, type Participant } from "@/components/ParticipantModal";
+import { mapPayloadParticipant } from "@/lib/participants";
 import {
   mediaSrcSet,
   mediaUrl,

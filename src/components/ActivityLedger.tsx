@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useRef, useState } from "react";
-import { ForumAdditionalInfo, hasAdditionalInfo } from "@/components/ForumAdditionalInfo";
+import { ForumAdditionalInfo } from "@/components/ForumAdditionalInfo";
+import { hasAdditionalInfo } from "@/lib/forums";
 import { FormattedText, RichText } from "@/components/RichText";
 import { RollInNumber } from "@/components/RollingNumber";
 import { TranslationNotice } from "@/components/TranslationNotice";

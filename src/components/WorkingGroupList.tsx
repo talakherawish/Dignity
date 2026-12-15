@@ -1,10 +1,7 @@
 import { useState } from "react";
 import { ParticipantCard } from "@/components/ParticipantCard";
-import {
-  mapPayloadParticipant,
-  ParticipantModal,
-  type Participant,
-} from "@/components/ParticipantModal";
+import { ParticipantModal, type Participant } from "@/components/ParticipantModal";
+import { mapPayloadParticipant } from "@/lib/participants";
 import type { PayloadParticipant } from "@/lib/payload";
 
 /**

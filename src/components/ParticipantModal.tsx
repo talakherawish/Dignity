@@ -1,14 +1,25 @@
 import { useState, type ReactNode } from "react";
+
 import { createPortal } from "react-dom";
+
 import { Link } from "@tanstack/react-router";
+
 import { useQueryClient } from "@tanstack/react-query";
+
 import { X } from "lucide-react";
+
 import { Highlighted } from "@/components/Highlighted";
+
 import { useLanguage } from "@/contexts/LanguageContext";
-import { mediaSrcSet, mediaUrl, roleLabel, type PayloadParticipant } from "@/lib/payload";
-import { ProfileLinks, type ProfileLink } from "@/components/ProfileLinks";
+
+import { ProfileLinks } from "@/components/ProfileLinks";
 import { FormattedText } from "./RichText";
+
 import { participantsQuery } from "@/lib/queries";
+
+import { mapPayloadParticipant, type Participant } from "@/lib/participants";
+
+export type { Participant };
 
 /**
  * A person's profile card, shown over whatever page opened it -- the Working
@@ -16,48 +27,6 @@ import { participantsQuery } from "@/lib/queries";
  * authors, a forum's participants -- and closed back onto that same page,
  * where the reader was.
  */
-
-export type Participant = {
-  id: string;
-  name: string;
-  nameAr: string;
-  title: string;
-  titleAr: string;
-  titleRich?: unknown;
-  titleRichAr?: unknown;
-  category: string;
-  email: string;
-  links: ProfileLink[];
-  bio: string;
-  bioAr: string;
-  photo?: string;
-  photoSrcSet?: string;
-  /** Their full page's address, when they have one -- see FullPageLink. */
-  pageSlug?: string;
-};
-
-export function mapPayloadParticipant(p: PayloadParticipant): Participant {
-  const role = roleLabel(p.category);
-  return {
-    id: p.id,
-    name: p.name,
-    nameAr: p.nameAr ?? p.name,
-    title: p.title ?? role.en,
-    titleAr: p.titleAr ?? p.title ?? role.ar,
-    // Formatting goes with whichever plain role is shown; the built-in role
-    // label has none.
-    titleRich: p.title ? p.titleRich : undefined,
-    titleRichAr: p.titleAr ? p.titleRichAr : p.title ? p.titleRich : undefined,
-    category: p.category,
-    email: p.email ?? "",
-    links: p.links ?? [],
-    bio: p.bio ?? "",
-    bioAr: p.bioAr ?? p.bio ?? "",
-    photo: mediaUrl(p.photo) || undefined,
-    photoSrcSet: mediaSrcSet(p.photo),
-    pageSlug: p.hasFullPage && p.slug ? p.slug : undefined,
-  };
-}
 
 /** The pop-up's way to the person's own page, for those who have one. */
 function FullPageLink({ slug, isArabic }: { slug?: string; isArabic: boolean }) {

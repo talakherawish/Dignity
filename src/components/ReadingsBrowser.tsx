@@ -1,13 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Download, ExternalLink, Search, X } from "lucide-react";
-import {
-  FilterSelect,
-  MarkTip,
-  SOURCE_MARK,
-  SourceLink,
-  searchNeedles,
-  smallCaps,
-} from "@/components/BibliographyBrowser";
+import { FilterSelect, MarkTip, SOURCE_MARK, SourceLink } from "@/components/BibliographyBrowser";
+import { searchNeedles } from "@/lib/bibliographySearch";
+import { smallCaps } from "@/lib/ui";
 import { Highlighted } from "@/components/Highlighted";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";
 import { containsAny, keywordLabel, keywordsOf } from "@/lib/keywords";

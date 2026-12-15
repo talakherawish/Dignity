@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { LanguageProvider } from "@/contexts/LanguageContext";
+import { LanguageProvider } from "@/contexts/LanguageProvider";
 import { resolveInitialLanguage } from "@/lib/language-preference";
 import { siteSettingsQuery } from "@/lib/queries";
 

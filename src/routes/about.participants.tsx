@@ -5,11 +5,8 @@ import { Search } from "lucide-react";
 import { PageLayout, PageHero } from "@/components/PageLayout";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { baseRole, type PayloadParticipant } from "@/lib/payload";
-import {
-  mapPayloadParticipant,
-  ParticipantModal,
-  type Participant,
-} from "@/components/ParticipantModal";
+import { ParticipantModal, type Participant } from "@/components/ParticipantModal";
+import { mapPayloadParticipant } from "@/lib/participants";
 import { SECTION_COLORS } from "@/lib/sectionColors";
 import { pageTextQuery, participantsQuery } from "@/lib/queries";
 import { ParticipantCard } from "@/components/ParticipantCard";
