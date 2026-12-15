@@ -7,7 +7,7 @@ import { PageIntro } from "@/components/PageIntro";
 import { PageLayout, PageHero } from "@/components/PageLayout";
 import { PhotoGallery, toGalleryPhoto } from "@/components/PhotoGallery";
 import { PublicationCard, PublicationCardGrid } from "@/components/PublicationCard";
-import { ResearchTeam } from "@/components/ResearchTeam";
+import { WorkingGroupList } from "@/components/WorkingGroupList";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
   hasProse,
@@ -155,7 +155,8 @@ function ResearchDetailPage() {
     publicationSections.some((s) => s.items.length > 0) ||
     clippings.length > 0 ||
     photos.length > 0 ||
-    forums.length > 0;
+    forums.length > 0 ||
+    team.length > 0;
 
   return (
     <PageLayout>
@@ -175,8 +176,6 @@ function ResearchDetailPage() {
           body={body}
           untranslated={untranslated}
         />
-
-        <ResearchTeam people={team} />
 
         {hasOutputs && (
           <section className="mt-16">
@@ -250,6 +249,15 @@ function ResearchDetailPage() {
               {forums.length > 0 && (
                 <OutputSection title={isArabic ? "المنتديات" : "Forums"} count={forums.length}>
                   <ForumGrid items={forums} />
+                </OutputSection>
+              )}
+
+              {team.length > 0 && (
+                <OutputSection
+                  title={isArabic ? "مجموعة العمل" : "Working Group"}
+                  count={team.length}
+                >
+                  <WorkingGroupList people={team} />
                 </OutputSection>
               )}
             </div>

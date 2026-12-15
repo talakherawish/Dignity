@@ -262,44 +262,6 @@ mark.search-mark {
   }
 }
 
-/* A research line with more than eight people shows them as one row that
-   drifts past in a loop -- see ResearchTeam.tsx, which renders the row twice
-   so the second copy follows the first in without a gap. Paused while the
-   pointer or keyboard focus is on it; still for anyone who asks for less
-   motion (the component shows its still grid instead). */
-.team-marquee {
-  display: flex;
-  width: max-content;
-  animation: team-marquee var(--team-marquee-duration, 40s) linear infinite;
-}
-
-.team-marquee:dir(rtl) {
-  animation-name: team-marquee-rtl;
-}
-
-.team-marquee-viewport:hover .team-marquee,
-.team-marquee-viewport:focus-within .team-marquee {
-  animation-play-state: paused;
-}
-
-@keyframes team-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-
-@keyframes team-marquee-rtl {
-  to {
-    transform: translateX(50%);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .team-marquee {
-    animation: none;
-  }
-}
-
 /* The full-screen image at the top of the Idea Factory and Windsor-Birzeit
    pages (BackdropHero in PageLayout.tsx): it starts a little enlarged and
    settles to its natural size over twenty seconds, while the title rises in
