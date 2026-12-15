@@ -234,15 +234,15 @@ const FORUMS_LEDGER_SECTION: Field = section('Forums and Convenings', [
 /**
  * The people on this page, shown as its Working Group: the last section under
  * the outputs, one card per person in the order picked -- the same field and
- * the same cards as a Research line's People (`team` in Research.ts).
+ * the same cards as a Research line's Working Group (`team` in Research.ts).
  */
-const PEOPLE_SECTION: Field = section('People', [
+const WORKING_GROUP_SECTION: Field = section('Working Group', [
   {
     name: 'team',
     type: 'relationship',
     relationTo: 'participants',
     hasMany: true,
-    label: 'People in this Working Group',
+    label: 'Working Group members',
     admin: {
       description:
         'Pick people from About the Dignity Initiative → Working Group. Drag to change the order they appear in. Shown last on the page, under Working Group; clicking a card opens their profile.',
@@ -302,7 +302,7 @@ export const TaskForceAI = activityLineCollection(
   'Task Force on AI',
   'taskForceAILines',
   'inline',
-  [PEOPLE_SECTION],
+  [WORKING_GROUP_SECTION],
 )
 
 export const IdeaFactory = activityLineCollection(

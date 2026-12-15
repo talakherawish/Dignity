@@ -10,7 +10,7 @@ import type { PayloadParticipant } from "@/lib/payload";
 /**
  * The people on a research line, shown as the last group under Outputs: the
  * same cards as the Working Group page (name and role, no photo), centred, in
- * the order picked in the admin (the research line's People section).
+ * the order picked in the admin (the research line's Working Group section).
  * Clicking a card opens the same profile pop-up as that page.
  */
 export function WorkingGroupList({ people }: { people: PayloadParticipant[] }) {

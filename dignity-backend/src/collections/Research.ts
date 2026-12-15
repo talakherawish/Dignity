@@ -100,7 +100,7 @@ export const Research: CollectionConfig = {
           "Filled in automatically from the English title. It is the end of this entry's web address, so changing it after the page has been shared will break the old link.",
       },
     },
-    section('People', [
+    section('Working Group', [
       // Shown on the research line's page as the last group under Outputs,
       // headed Working Group, one card per person in the order picked here. Anyone in the
       // Working Group list can be picked, including people kept off the public
@@ -110,7 +110,7 @@ export const Research: CollectionConfig = {
         type: 'relationship',
         relationTo: 'participants',
         hasMany: true,
-        label: 'People on this research line',
+        label: 'Working Group on this research line',
         admin: {
           description:
             'Pick people from About the Dignity Initiative → Working Group. Drag to change the order they appear in. Clicking a card on the website opens their profile.',

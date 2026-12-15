@@ -98,7 +98,7 @@ function ResearchDetailPage() {
   const clippings = populated<PayloadClipping>(research.relatedClippings);
   const photos = populated<PayloadPhoto>(research.relatedPhotos);
   const forums = populated<PayloadActivity>(research.relatedForums);
-  // Picked in the admin's People section; unpublished people come back as
+  // Picked in the admin's Working Group section; unpublished people come back as
   // bare ids and drop out here.
   const team = populated<PayloadParticipant>(research.team);
 

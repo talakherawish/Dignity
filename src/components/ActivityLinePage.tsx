@@ -76,7 +76,7 @@ export function ActivityLinePage({
   const ledgerForums = populated<PayloadActivity>(item?.forumsLedger).sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
   );
-  // Picked in the admin's People section (Task Force on AI); unpublished
+  // Picked in the admin's Working Group section (Task Force on AI); unpublished
   // people come back as bare ids and drop out here.
   const team = populated<PayloadParticipant>(item?.team);
   const publications = [
