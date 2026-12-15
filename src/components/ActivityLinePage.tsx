@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ForumGrid } from "./ForumGrid";
 import { ForumsLedger } from "./ForumsLedger";
 import { OutputSection, PublicationGrid } from "./OutputSection";
+import { WorkingGroupList } from "./WorkingGroupList";
 import { PageIntro } from "./PageIntro";
 import { BackdropHero, PageLayout, PageHero } from "./PageLayout";
 import { useLanguage } from "@/contexts/LanguageContext";
@@ -12,6 +13,7 @@ import {
   populated,
   type ActivityLine,
   type PayloadActivity,
+  type PayloadParticipant,
   type PayloadPublication,
   formatted,
   tagged,
@@ -74,6 +76,9 @@ export function ActivityLinePage({
   const ledgerForums = populated<PayloadActivity>(item?.forumsLedger).sort((a, b) =>
     a.date < b.date ? 1 : a.date > b.date ? -1 : 0,
   );
+  // Picked in the admin's People section (Task Force on AI); unpublished
+  // people come back as bare ids and drop out here.
+  const team = populated<PayloadParticipant>(item?.team);
   const publications = [
     ...tagged(populated<PayloadPublication>(item?.relatedBooks), "books"),
     ...populated<PayloadPublication>(item?.relatedPapers),
@@ -116,7 +121,10 @@ export function ActivityLinePage({
           untranslated={untranslated}
         />
 
-        {(forums.length > 0 || ledgerForums.length > 0 || publications.length > 0) && (
+        {(forums.length > 0 ||
+          ledgerForums.length > 0 ||
+          publications.length > 0 ||
+          team.length > 0) && (
           <div className="mt-16 border-t border-border/60">
             {forums.length > 0 && (
               <OutputSection title={isArabic ? "الأنشطة" : "Activities"} count={forums.length}>
@@ -134,6 +142,14 @@ export function ActivityLinePage({
                 count={publications.length}
               >
                 <PublicationGrid items={publications} showDownload />
+              </OutputSection>
+            )}
+            {team.length > 0 && (
+              <OutputSection
+                title={isArabic ? "مجموعة العمل" : "Working Group"}
+                count={team.length}
+              >
+                <WorkingGroupList people={team} />
               </OutputSection>
             )}
           </div>

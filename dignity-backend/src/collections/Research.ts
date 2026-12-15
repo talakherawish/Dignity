@@ -101,8 +101,8 @@ export const Research: CollectionConfig = {
       },
     },
     section('People', [
-      // Shown on the research line's page above its outputs, as a row of
-      // cards that scrolls by itself, in the order picked here. Anyone in the
+      // Shown on the research line's page as the last group under Outputs,
+      // headed Working Group, one card per person in the order picked here. Anyone in the
       // Working Group list can be picked, including people kept off the public
       // Working Group page.
       {

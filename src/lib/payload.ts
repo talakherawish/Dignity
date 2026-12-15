@@ -133,6 +133,8 @@ type PayloadActivityLine = {
   relatedTheses?: (PayloadPublication | string)[];
   relatedAudiovisual?: (PayloadPublication | string)[];
   relatedPosters?: (PayloadPublication | string)[];
+  /** Task Force on AI only: its Working Group, shown last -- see WorkingGroupList. */
+  team?: (PayloadParticipant | string)[];
 };
 
 export type PayloadPhoto = {

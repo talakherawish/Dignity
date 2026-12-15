@@ -1062,6 +1062,10 @@ export interface TaskForceAi {
   relatedAudiovisual?: (string | Audiovisual)[] | null;
   relatedPosters?: (string | Poster)[] | null;
   /**
+   * Pick people from About the Dignity Initiative → Working Group. Drag to change the order they appear in. Shown last on the page, under Working Group; clicking a card opens their profile.
+   */
+  team?: (string | Participant)[] | null;
+  /**
    * Read-only. Reflects the Publish / Save as Draft state above.
    */
   publicationStatus?: string | null;
@@ -3638,6 +3642,7 @@ export interface TaskForceAiSelect<T extends boolean = true> {
   relatedTheses?: T;
   relatedAudiovisual?: T;
   relatedPosters?: T;
+  team?: T;
   publicationStatus?: T;
   updatedBy?: T;
   createdBy?: T;
