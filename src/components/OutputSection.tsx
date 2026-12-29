@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { ChevronDown } from "lucide-react";
-import { PublicationCard, PublicationCardGrid } from "./PublicationCard";
+import { PublicationCard, PublicationCardGrid, type PublicationLayout } from "./PublicationCard";
 import {
   mediaSrcSet,
   mediaUrl,
@@ -62,22 +62,27 @@ export function OutputSection({
 export function PublicationGrid({
   items,
   showDownload,
+  layout = "side",
 }: {
   items: PayloadPublication[];
   showDownload?: boolean;
+  /** `side` also suits a list that mixes types. */
+  layout?: PublicationLayout;
 }) {
   // Landscape first, then portrait, newest first in each -- see landscapeFirst.
+  // Side cards all share one shape, so there only the videos go first.
   // A video with no image of its own shows its YouTube still, which is 16:9.
   const ordered = landscapeFirst(
     items,
     (p) => {
+      if (layout === "side" || layout === "entry") return isYoutubeLink(p.link);
       const preview = p.image?.thumbnail ?? p.image ?? p.file?.thumbnail;
       return preview ? isLandscapeSize(preview.width, preview.height) : isYoutubeLink(p.link);
     },
     (p) => p.date,
   );
   return (
-    <PublicationCardGrid>
+    <PublicationCardGrid layout={layout}>
       {ordered.map((p) => {
         // A manually-set cover image wins; otherwise the auto-generated PDF
         // page-1 thumbnail, wherever it's attached. Its own dimensions travel
@@ -92,6 +97,7 @@ export function PublicationGrid({
           <PublicationCard
             key={p.id}
             as="h4"
+            layout={layout}
             title={p.title}
             titleAr={p.titleAr}
             titleRich={p.titleRich}

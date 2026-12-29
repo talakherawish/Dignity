@@ -69,6 +69,9 @@ export function SiteFooter() {
     `${form.firstName} ${form.lastName} would like to be added to the mailing list.\n\nEmail: ${form.email}\nPhone: ${form.phone}`,
   )}`;
 
+  // The links and small print; the address beside them is one step larger.
+  const smallText = isArabic ? "text-[17px]" : "text-[15px]";
+
   return (
     <footer className="border-t border-border bg-[var(--footer-bg)] text-primary-foreground">
       {/* Accent bar */}
@@ -90,13 +93,13 @@ export function SiteFooter() {
           headings, the subscribe blurb and the chip borders went with it,
           which is most of the height saved.
 
-          The row only starts at md: -- the two groups together need about
-          950px before they stop crowding each other, so below that it stays
+          The row only starts at lg: -- the two groups together need about
+          1000px before they stop crowding each other, so below that it stays
           one centred column, in the order mark, address, actions, small
           print. */}
-      <div className="mx-auto flex max-w-7xl flex-col items-center gap-7 px-4 py-8 text-center md:flex-row md:items-center md:justify-between md:gap-10 md:px-6 md:py-6 md:text-start lg:px-8">
+      <div className="mx-auto flex max-w-7xl flex-col items-center gap-7 px-4 py-8 text-center lg:flex-row lg:items-center lg:justify-between lg:gap-10 md:px-6 lg:py-6 lg:text-start lg:px-8">
         {/* Who, and where */}
-        <div className="flex flex-col items-center gap-4 md:flex-row md:items-center md:gap-6">
+        <div className="flex flex-col items-center gap-4 lg:flex-row lg:items-center lg:gap-6">
           {/* Reversed lockup, smaller than the header's ~246px so the two
               don't read as the same element printed twice down the page. */}
           <img
@@ -104,37 +107,41 @@ export function SiteFooter() {
             alt="Dignity Initiative — Birzeit University"
             width={1200}
             height={492}
-            className="h-auto w-full max-w-[220px] shrink-0 md:max-w-[176px]"
+            className="h-auto w-full max-w-[220px] shrink-0 lg:max-w-[176px]"
           />
-          {/* Three lines: name, address, means of contact. Every string here
+          {/* Four lines: name, address, phone and fax, email. Every string here
               comes from Payload, so no length is guaranteed -- each segment
               is kept nowrap so a line that does outgrow its column breaks
               between segments rather than mid-address or mid-number. */}
-          <address className="not-italic flex flex-col gap-1.5 text-xs leading-normal text-white/60 md:gap-1">
+          <address className="not-italic flex flex-col gap-1.5 text-sm leading-normal text-white/75 md:gap-1">
             <a
               href={ADDRESS_MAP_LINK}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-1.5 font-semibold text-white/80 transition-colors hover:text-[color:var(--brand-magenta)] md:justify-start"
+              className="inline-flex items-center justify-center gap-1.5 font-semibold text-white/90 transition-colors hover:text-[color:var(--brand-magenta)] lg:justify-start"
             >
               {t("footer.university")}
               <ExternalLink className="h-3 w-3 shrink-0 text-white/35" aria-hidden="true" />
             </a>
-            <p className="flex flex-wrap justify-center gap-x-2 md:justify-start">
+            <p className="flex flex-wrap justify-center gap-x-2 lg:justify-start">
               <span className="whitespace-nowrap">{t("footer.pobox")}</span>
               <Separator />
               <span className="whitespace-nowrap">{t("footer.zip")}</span>
             </p>
-            <p className="flex flex-wrap justify-center gap-x-2 md:justify-start">
+            <p className="flex flex-wrap justify-center gap-x-2 lg:justify-start">
               <a
                 href={PHONE_TEL_HREF}
                 className="whitespace-nowrap transition-colors hover:text-[color:var(--brand-magenta)]"
               >
                 {t("footer.phone")}
               </a>
-              <Separator />
+              {/* Not on phones, where the two can end up on separate lines. */}
+              <span className="hidden sm:inline">
+                <Separator />
+              </span>
               <span className="whitespace-nowrap">{t("footer.fax")}</span>
-              <Separator />
+            </p>
+            <p>
               <a
                 href="mailto:Dignity@birzeit.edu"
                 className="whitespace-nowrap transition-colors hover:text-[color:var(--brand-magenta)]"
@@ -145,8 +152,30 @@ export function SiteFooter() {
           </address>
         </div>
 
-        {/* Actions, with the small print under them */}
-        <div className="flex flex-col items-center gap-4 md:items-end md:gap-3">
+        {/* Links, then actions, with the small print under them */}
+        <div className="flex flex-col items-center gap-4 lg:items-end lg:gap-3">
+          {/* A bar of chips rather than four dot-separated words: run as
+              plain small print they sat at the same weight as the copyright
+              under them and disappeared, which is the opposite of what four
+              links people might actually want should do. Each one is a
+              surface again -- 36px tall, for text large enough to read, with no
+              icons, so all four match and the row is a thin strip rather
+              than the block it used to be. Pills, to go with the circles and
+              the Subscribe button below them.
+
+              First in the column: navigate, act, small print. */}
+          <nav className="flex flex-wrap items-center justify-center gap-1.5 lg:justify-end">
+            {FOOTER_LINKS.map(({ key, to }) => (
+              <Link
+                key={key}
+                to={to}
+                className={`inline-flex h-9 items-center rounded-full border border-white/15 bg-white/5 px-3.5 font-medium whitespace-nowrap text-white/80 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white ${smallText}`}
+              >
+                {t(key)}
+              </Link>
+            ))}
+          </nav>
+
           {/* flex-col-reverse below sm: the socials come first in the DOM, but
               stacked on a phone the Subscribe call to action belongs above
               them rather than buried under a row of icons. */}
@@ -172,7 +201,7 @@ export function SiteFooter() {
                   {...(href.startsWith("http")
                     ? { target: "_blank", rel: "noopener noreferrer" }
                     : {})}
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white/80 transition-colors hover:border-white/60 hover:text-white md:h-9 md:w-9"
+                  className="flex h-10 w-10 items-center justify-center rounded-full border border-white/25 text-white/80 transition-colors hover:border-white/60 hover:text-white"
                 >
                   {/* Drawn heavier and brighter than the text around them: at
                       45% white and 14px they read as smudges on the dark
@@ -187,37 +216,14 @@ export function SiteFooter() {
             <button
               type="button"
               onClick={() => setSubscribeOpen(true)}
-              className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[color:var(--brand-magenta)] px-5 text-xs font-medium text-white transition-colors hover:bg-[color:var(--brand-magenta)]/80 sm:w-auto md:h-9"
+              className="inline-flex h-11 w-full shrink-0 items-center justify-center gap-2 rounded-full bg-[color:var(--brand-magenta)] px-5 text-sm font-medium text-white transition-colors hover:bg-[color:var(--brand-magenta)]/80 sm:w-auto md:h-10"
             >
               <Send className="h-3.5 w-3.5" />
               {t("footer.subscribe.btn")}
             </button>
           </div>
 
-          {/* A bar of chips rather than four dot-separated words: run as
-              plain small print they sat at the same weight as the copyright
-              under them and disappeared, which is the opposite of what four
-              links people might actually want should do. Each one is a
-              surface again -- but 28px tall instead of the old 34px, with no
-              icons, so all four match and the row is a thin strip rather
-              than the block it used to be. Pills, to go with the circles and
-              the Subscribe button above them.
-
-              Above the copyright, not below it, so the column runs loudest
-              to quietest: act, navigate, small print. */}
-          <nav className="flex flex-wrap items-center justify-center gap-1.5 md:justify-end">
-            {FOOTER_LINKS.map(({ key, to }) => (
-              <Link
-                key={key}
-                to={to}
-                className="inline-flex h-7 items-center rounded-full border border-white/15 bg-white/5 px-3 text-[12px] font-medium whitespace-nowrap text-white/70 transition-colors hover:border-white/30 hover:bg-white/10 hover:text-white"
-              >
-                {t(key)}
-              </Link>
-            ))}
-          </nav>
-
-          <p className="text-[12px] text-white/35">{t("footer.copyright")}</p>
+          <p className={`text-white/65 ${smallText}`}>{t("footer.copyright")}</p>
         </div>
       </div>
 

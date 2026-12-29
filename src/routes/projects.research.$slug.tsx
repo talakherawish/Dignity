@@ -7,7 +7,11 @@ import { PageIntro } from "@/components/PageIntro";
 import { PageLayout, PageHero } from "@/components/PageLayout";
 import { PhotoGallery } from "@/components/PhotoGallery";
 import { toGalleryPhoto } from "@/lib/gallery";
-import { PublicationCard, PublicationCardGrid } from "@/components/PublicationCard";
+import {
+  PUBLICATION_LAYOUT,
+  PublicationCard,
+  PublicationCardGrid,
+} from "@/components/PublicationCard";
 import { WorkingGroupList } from "@/components/WorkingGroupList";
 import { useLanguage } from "@/contexts/LanguageContext";
 import {
@@ -21,6 +25,7 @@ import {
   type PayloadParticipant,
   type PayloadPhoto,
   type PayloadPublication,
+  type PublicationCollection,
   formatted,
   tagged,
 } from "@/lib/payload";
@@ -106,7 +111,7 @@ function ResearchDetailPage() {
   // The seven publication collections, in the order they appear under Outputs.
   // Theses, audiovisual and posters are listed without a download control.
   const publicationSections: {
-    key: string;
+    key: PublicationCollection;
     label: string;
     items: PayloadPublication[];
     showDownload?: boolean;
@@ -193,7 +198,11 @@ function ResearchDetailPage() {
                       title={section.label}
                       count={section.items.length}
                     >
-                      <PublicationGrid items={section.items} showDownload={section.showDownload} />
+                      <PublicationGrid
+                        items={section.items}
+                        showDownload={section.showDownload}
+                        layout={PUBLICATION_LAYOUT[section.key]}
+                      />
                     </OutputSection>
                   ),
               )}

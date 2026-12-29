@@ -95,7 +95,7 @@ export const Route = createFileRoute("/")({
   component: Home,
 });
 
-// ── Latest news and announcements: two independent halves ─────────────────
+// ── Latest news and announcements: covers beside headlines ────────────────
 /**
  * The text list: a static, numbered list of entries shown by title only.
  * Nothing here rotates -- it's a plain index, not a slideshow. Which physical side it renders on depends on language --
@@ -106,6 +106,8 @@ const HEADLINE_COUNT = 4;
 /** The other half: the entries with a cover image, cycling on their own clock. */
 const CAROUSEL_COUNT = 6;
 const CAROUSEL_INTERVAL_MS = 5000;
+/** How often to look again when the next cover is still downloading at its turn. */
+const CAROUSEL_RETRY_MS = 250;
 
 /** Numbers as 01, 02, ... in Western digits even beside Arabic text -- the
  * client asked not to use ar-EG's default Arabic-Indic numerals (١٢٣٤). */
@@ -116,26 +118,40 @@ function ordinal(index: number, isArabic: boolean): string {
   });
 }
 
-function HeadlineList({ articles }: { articles: Article[] }) {
+function HeadlineList({
+  articles,
+  onPoint,
+}: {
+  articles: Article[];
+  /** Told which headline the mouse or keyboard is on, null once it leaves. */
+  onPoint?: (id: string | null) => void;
+}) {
   const { lang, isArabic } = useLanguage();
 
   if (articles.length === 0) return null;
 
   return (
     <div className="flex h-full min-h-0 flex-col justify-center" dir={isArabic ? "rtl" : "ltr"}>
-      <ul className="divide-y divide-border">
+      <ul
+        className="divide-y divide-border"
+        onPointerLeave={() => onPoint?.(null)}
+        onBlur={() => onPoint?.(null)}
+      >
         {articles.map((article, index) => (
           <li key={article.id}>
             <Link
               to="/media/news"
               search={{ id: article.id }}
-              className="group flex gap-4 px-2 py-3 transition-colors hover:bg-secondary/30 md:py-4"
+              // Mouse only: a tap reports an "enter" too, on its way to the article.
+              onPointerEnter={(e) => e.pointerType === "mouse" && onPoint?.(article.id)}
+              onFocus={() => onPoint?.(article.id)}
+              className="group flex gap-4 px-2 py-3 transition-colors duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)] hover:bg-secondary/30 md:py-4"
             >
               <span className="font-serif text-sm tabular-nums text-muted-foreground/70">
                 {ordinal(index, isArabic)}
               </span>
               <span className="min-w-0">
-                <span className="block font-serif text-base leading-snug text-primary transition-colors group-hover:text-[color:var(--brand-magenta)] md:text-lg">
+                <span className="block font-serif text-base leading-snug text-primary transition-colors duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:text-[color:var(--brand-magenta)] md:text-lg">
                   <FormattedText {...getFormatted(article, "title", lang)} />
                 </span>
                 <span className="mt-1.5 block text-[11px] uppercase tracking-[0.16em] text-muted-foreground">
@@ -151,7 +167,8 @@ function HeadlineList({ articles }: { articles: Article[] }) {
 }
 
 /**
- * Own timer, own index -- nothing ties this to the headline list beside it.
+ * Own timer, own index; pointing at a headline in the list beside it also
+ * brings up that story's cover (pointedId), if it has one here.
  * Fades between covers rather than sliding, so a portrait next to a landscape
  * cover doesn't lurch the frame sideways as it changes.
  */
@@ -164,9 +181,24 @@ const HOME_COVER_CLASSES =
   "[object-position:var(--cover-pos-phone,50%_50%)] [transform-origin:var(--cover-pos-phone,50%_50%)] [transform:var(--cover-zoom-phone,none)] " +
   "md:[object-position:var(--cover-pos-desktop,50%_50%)] md:[transform-origin:var(--cover-pos-desktop,50%_50%)] md:[transform:var(--cover-zoom-desktop,none)]";
 
-function ImageCarousel({ articles }: { articles: Article[] }) {
+function ImageCarousel({
+  articles,
+  pointedId = null,
+}: {
+  articles: Article[];
+  /** The headline being pointed at in the list beside it: its cover fades in, if it has one here. */
+  pointedId?: string | null;
+}) {
   const { lang, isArabic } = useLanguage();
   const [index, setIndex] = useState(0);
+  // The cover being faded out, kept on the page until the next change.
+  const [previousIndex, setPreviousIndex] = useState<number | null>(null);
+  const nextImageRef = useRef<HTMLImageElement>(null);
+  const pointedImageRef = useRef<HTMLImageElement>(null);
+  // Every cover joins the page the first time a headline is pointed at, so
+  // the others are ready by the time the mouse reaches them.
+  const [allCovers, setAllCovers] = useState(false);
+  if (pointedId && !allCovers) setAllCovers(true);
   const [paused, setPaused] = useState(false);
   // The article whose picture is open full size. Held as the article, not the
   // index, so the viewer keeps showing it; the slideshow also stays still
@@ -174,14 +206,45 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
   const [viewing, setViewing] = useState<Article | null>(null);
   const closeViewer = useCallback(() => setViewing(null), []);
   const safeIndex = articles.length > 0 ? index % articles.length : 0;
+  const nextIndex = articles.length > 0 ? (safeIndex + 1) % articles.length : 0;
 
+  const pointedIndex = pointedId ? articles.findIndex((a) => a.id === pointedId) : -1;
+
+  // Fades to the pointed-at headline's cover, once it has downloaded.
   useEffect(() => {
-    if (paused || viewing || articles.length <= 1) return;
-    const id = setTimeout(() => {
-      setIndex((i) => (i + 1) % articles.length);
-    }, CAROUSEL_INTERVAL_MS);
+    if (pointedIndex < 0 || pointedIndex === safeIndex) return;
+    let id: ReturnType<typeof setTimeout>;
+    const show = () => {
+      if (pointedImageRef.current && !pointedImageRef.current.complete) {
+        id = setTimeout(show, 100);
+        return;
+      }
+      setPreviousIndex(safeIndex);
+      setIndex(pointedIndex);
+    };
+    // A short wait, so sweeping the mouse down the list doesn't flicker
+    // through every cover on the way.
+    id = setTimeout(show, 120);
     return () => clearTimeout(id);
-  }, [index, paused, viewing, articles.length]);
+  }, [pointedIndex, safeIndex]);
+
+  // The next cover downloads while the current one is showing, and the change
+  // waits for it on a slow connection, so a cover never appears half-loaded.
+  // (`complete` is also true for one that failed, so that can't hold it up.)
+  useEffect(() => {
+    if (paused || pointedId || viewing || articles.length <= 1) return;
+    let id: ReturnType<typeof setTimeout>;
+    const advance = () => {
+      if (nextImageRef.current && !nextImageRef.current.complete) {
+        id = setTimeout(advance, CAROUSEL_RETRY_MS);
+        return;
+      }
+      setPreviousIndex(safeIndex);
+      setIndex(nextIndex);
+    };
+    id = setTimeout(advance, CAROUSEL_INTERVAL_MS);
+    return () => clearTimeout(id);
+  }, [safeIndex, nextIndex, paused, pointedId, viewing, articles.length]);
 
   if (articles.length === 0) return null;
   const article = articles[safeIndex];
@@ -202,17 +265,31 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
         aria-label={isArabic ? `عرض الصورة بالحجم الكامل: ${title}` : `View full image: ${title}`}
         className="absolute inset-0 cursor-zoom-in focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--brand-magenta)]"
       >
-        <img
-          key={article.id}
-          src={article.image}
-          srcSet={article.imageSrcSet}
-          sizes="(min-width: 1024px) 67vw, 100vw"
-          alt={title}
-          // The part of the picture the editor chose to show (see coverFrames):
-          // wide and tall covers alike fill this frame by cropping.
-          style={article.imageStyle.home}
-          className={`absolute inset-0 h-full w-full animate-[fadeIn_0.5s_ease-out] object-cover transition-transform duration-[900ms] ease-out group-hover:scale-[1.03] ${HOME_COVER_CLASSES}`}
-        />
+        {/* Only the cover showing, the one fading out and the one up next are
+            on the page: the rest have no reason to download yet. */}
+        {articles.map((item, i) => {
+          const current = i === safeIndex;
+          if (!current && !allCovers && i !== nextIndex && i !== previousIndex) return null;
+          return (
+            <img
+              key={item.id}
+              ref={(el) => {
+                if (i === nextIndex) nextImageRef.current = el;
+                if (i === pointedIndex) pointedImageRef.current = el;
+              }}
+              src={item.image}
+              srcSet={item.imageSrcSet}
+              sizes="(min-width: 1024px) 67vw, 100vw"
+              alt={current ? title : ""}
+              aria-hidden={!current}
+              decoding="async"
+              // The part of the picture the editor chose to show (see coverFrames):
+              // wide and tall covers alike fill this frame by cropping.
+              style={item.imageStyle.home}
+              className={`absolute inset-0 h-full w-full object-cover transition-[opacity,scale] duration-[900ms] ease-out group-hover:scale-[1.03] motion-reduce:transition-none ${current ? "opacity-100" : "opacity-0"} ${HOME_COVER_CLASSES}`}
+            />
+          );
+        })}
         <span
           aria-hidden="true"
           className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent"
@@ -225,16 +302,18 @@ function ImageCarousel({ articles }: { articles: Article[] }) {
           <Maximize2 className="h-4 w-4" />
         </span>
       </button>
+      {/* Keyed, so the caption fades in along with its picture. */}
       <Link
+        key={article.id}
         to="/media/news"
         search={{ id: article.id }}
-        className="absolute inset-x-0 bottom-0 block p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--brand-magenta)]"
+        className="absolute inset-x-0 bottom-0 block animate-[fadeIn_0.9s_ease-out] motion-reduce:animate-none p-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[color:var(--brand-magenta)]"
         dir={isArabic ? "rtl" : "ltr"}
       >
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-white/70">
           {getField(article, "date", lang)}
         </p>
-        <h3 className="mt-1 font-serif text-base leading-snug text-white underline-offset-4 hover:underline md:text-lg">
+        <h3 className="mt-1 font-serif text-base leading-snug text-white underline decoration-transparent underline-offset-4 transition-colors duration-500 hover:decoration-white md:text-lg">
           <FormattedText {...getFormatted(article, "title", lang)} />
         </h3>
       </Link>
@@ -267,6 +346,7 @@ function newsColumns(headlines: number): string {
 function LatestNewsAndAnnouncements() {
   const { isArabic } = useLanguage();
 
+  const [pointedId, setPointedId] = useState<string | null>(null);
   const { data: payloadNews = [] } = useQuery(newsQuery);
   const { data: homepage } = useQuery(homepageQuery);
 
@@ -338,10 +418,10 @@ function LatestNewsAndAnnouncements() {
       dir={isArabic ? "rtl" : "ltr"}
     >
       <div className="h-72 shrink-0 sm:h-96 md:contents">
-        <ImageCarousel articles={carouselArticles} />
+        <ImageCarousel articles={carouselArticles} pointedId={pointedId} />
       </div>
       <div className="md:contents">
-        <HeadlineList articles={headlineArticles} />
+        <HeadlineList articles={headlineArticles} onPoint={setPointedId} />
       </div>
     </div>
   );
@@ -407,7 +487,7 @@ function TeamSection() {
                 onClick={() => setSelected(person)}
                 className="group flex flex-col items-center text-center"
               >
-                <div className="h-24 w-24 sm:h-40 sm:w-40 lg:h-48 lg:w-48 rounded-full overflow-hidden bg-secondary shadow-sm ring-1 ring-border group-hover:ring-accent/40 transition-all duration-200">
+                <div className="h-24 w-24 sm:h-40 sm:w-40 lg:h-48 lg:w-48 rounded-full overflow-hidden bg-secondary shadow-sm ring-1 ring-border group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] transition-shadow duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)]">
                   {person.photo ? (
                     <img
                       src={person.photo}
@@ -462,93 +542,127 @@ function posterPreview(item: PayloadPublication): PayloadMedia | undefined {
   return imageIsPhoto ? item.image : (item.image?.thumbnail ?? item.file?.thumbnail);
 }
 
-/** How fast the row drifts on its own, how long it rests at each end, and how
- * long it waits after someone scrolls it by hand before drifting again. */
-const DRIFT_PX_PER_SECOND = 24;
-const DRIFT_END_PAUSE_MS = 2500;
-const DRIFT_RESUME_MS = 4000;
+/** How fast the row moves on its own, how gently it eases to a stop and back
+ * up to speed (the time constant: about three of these to settle), and how
+ * long it waits after someone scrolls it by hand before moving again. */
+const DRIFT_PX_PER_SECOND = 36;
+const DRIFT_EASE_MS = 320;
+const DRIFT_RESUME_MS = 2500;
+
+/** The length of one full set of cards, gap included: how far the row moves
+ * before it looks exactly as it did at the start. */
+function loopLength(el: HTMLElement, count: number): number {
+  const first = el.children[0] as HTMLElement | undefined;
+  const last = el.children[count - 1] as HTMLElement | undefined;
+  if (!first || !last) return 0;
+  const gap = parseFloat(getComputedStyle(el).columnGap) || 0;
+  return Math.abs(last.offsetLeft - first.offsetLeft) + last.offsetWidth + gap;
+}
 
 /**
- * Slowly drifts a horizontal scroller to its end and back, so the
- * publications row moves a little on its own. Manual scrolling works as
- * before and wins: the drift stops while the pointer is over the row or
- * something in it has keyboard focus, and waits a few seconds after a swipe,
- * wheel, click or key before carrying on from wherever it was left. It only
- * runs while the row is on screen and the tab is visible, and not at all for
- * readers who ask their system for reduced motion.
+ * Moves a horizontal scroller along by itself, endlessly: the row holds
+ * several copies of its cards (the returned number, enough to fill the
+ * screen), and steps back by exactly one set each time a whole set has gone
+ * by, which can't be seen. Under the mouse, or with keyboard focus inside, it
+ * eases to a stop, and eases back up to speed afterwards. Scrolling by hand
+ * still works and wins; the row waits a moment before carrying on from there.
+ * It only runs while on screen, and not at all for readers who ask their
+ * system for reduced motion -- they get one copy and a still row.
  *
- * The row's scroll snapping is switched off while it drifts -- snapping would
+ * Browsers scroll by whole pixels, which at this speed shows as a stutter, so
+ * the fraction left over goes to the cards as a translate (--drift).
+ *
+ * The row's scroll snapping is switched off while it runs -- snapping would
  * pull each small step straight back to the nearest card.
  */
-function useDrift(ref: React.RefObject<HTMLDivElement | null>, active: boolean, rtl: boolean) {
+function useEndlessDrift(
+  ref: React.RefObject<HTMLDivElement | null>,
+  count: number,
+  rtl: boolean,
+): number {
+  const [copies, setCopies] = useState(1);
+
   useEffect(() => {
     const el = ref.current;
-    if (!active || !el) return;
+    if (count < 2 || !el) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const area = el.parentElement ?? el;
 
     // In a dir="rtl" scroller the start is scrollLeft 0 and the rest of the
-    // row is at negative values, so the drift works on the distance from the
+    // row is at negative values, so this works on the distance from the
     // start (pos) and turns it into a scrollLeft with the sign.
     const sign = rtl ? -1 : 1;
+    let loop = 0;
     let pos = Math.abs(el.scrollLeft);
     let written = el.scrollLeft;
-    let direction = 1;
-    let restUntil = 0;
+    let speed = 0;
+    let holdUntil = 0;
     let last = 0;
     let visible = false;
     let hovered = false;
     let focused = false;
     let frame = 0;
 
+    const measure = () => {
+      loop = loopLength(el, count);
+      if (loop > 0) setCopies(Math.max(2, Math.ceil(el.clientWidth / loop) + 1));
+    };
+
     const step = (now: number) => {
       frame = requestAnimationFrame(step);
       const elapsed = last ? Math.min(now - last, 100) : 0;
       last = now;
-      if (!visible || hovered || focused || document.hidden || now < restUntil) return;
-      const max = el.scrollWidth - el.clientWidth;
-      if (max <= 1) return;
-      // Moved by something else since the last step (a nudge button, the
-      // keyboard): carry on from there.
-      if (Math.abs(el.scrollLeft - written) > 2) pos = Math.abs(el.scrollLeft);
-      pos += (direction * DRIFT_PX_PER_SECOND * elapsed) / 1000;
-      if (pos >= max) {
-        pos = max;
-        direction = -1;
-        restUntil = now + DRIFT_END_PAUSE_MS;
-      } else if (pos <= 0) {
-        pos = 0;
-        direction = 1;
-        restUntil = now + DRIFT_END_PAUSE_MS;
+      // Moved by something else since the last step (a swipe, a nudge
+      // button): follow it, and let it finish before moving again.
+      if (Math.abs(el.scrollLeft - written) > 2) {
+        pos = Math.abs(el.scrollLeft);
+        written = el.scrollLeft;
+        speed = 0;
+        holdUntil = Math.max(holdUntil, now + DRIFT_RESUME_MS / 2);
       }
-      el.scrollLeft = sign * pos;
+      const still = hovered || focused || now < holdUntil;
+      const target = still ? 0 : DRIFT_PX_PER_SECOND;
+      speed += (target - speed) * (1 - Math.exp(-elapsed / DRIFT_EASE_MS));
+      if (still && speed < 0.5) speed = 0;
+      if (!visible || speed === 0 || loop === 0) return;
+      pos += (speed * elapsed) / 1000;
+      if (pos >= loop) pos -= loop;
+      const whole = Math.floor(pos);
+      el.scrollLeft = sign * whole;
       written = el.scrollLeft;
+      el.style.setProperty("--drift", `${-sign * (pos - whole)}px`);
     };
 
+    // A hand on the row stops it at once, so the two never pull against
+    // each other.
     const hold = () => {
-      restUntil = performance.now() + DRIFT_RESUME_MS;
+      speed = 0;
+      holdUntil = performance.now() + DRIFT_RESUME_MS;
     };
-    const enter = () => (hovered = true);
-    const leave = () => {
-      hovered = false;
-      hold();
+    // Mouse only: a tap also reports an "enter", with no "leave" to follow.
+    const enter = (e: PointerEvent) => {
+      if (e.pointerType === "mouse") hovered = true;
     };
-    const focusIn = () => (focused = true);
-    const focusOut = () => {
-      focused = false;
-      hold();
+    const leave = () => (hovered = false);
+    // Keyboard focus only: a clicked button keeps focus after the mouse goes.
+    const focusIn = (e: FocusEvent) => {
+      focused = (e.target as Element).matches(":focus-visible");
     };
-    const observer = new IntersectionObserver(
+    const focusOut = () => (focused = false);
+    const onScreen = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
       },
-      { threshold: 0.25 },
+      { threshold: 0.1 },
     );
+    const resized = new ResizeObserver(measure);
 
-    observer.observe(el);
+    measure();
+    onScreen.observe(el);
+    resized.observe(el);
     el.style.scrollSnapType = "none";
-    area.addEventListener("mouseenter", enter);
-    area.addEventListener("mouseleave", leave);
+    area.addEventListener("pointerenter", enter);
+    area.addEventListener("pointerleave", leave);
     area.addEventListener("focusin", focusIn);
     area.addEventListener("focusout", focusOut);
     const interactions = ["wheel", "touchstart", "touchmove", "pointerdown", "keydown"] as const;
@@ -557,15 +671,19 @@ function useDrift(ref: React.RefObject<HTMLDivElement | null>, active: boolean, 
 
     return () => {
       cancelAnimationFrame(frame);
-      observer.disconnect();
+      onScreen.disconnect();
+      resized.disconnect();
       el.style.scrollSnapType = "";
-      area.removeEventListener("mouseenter", enter);
-      area.removeEventListener("mouseleave", leave);
+      el.style.removeProperty("--drift");
+      area.removeEventListener("pointerenter", enter);
+      area.removeEventListener("pointerleave", leave);
       area.removeEventListener("focusin", focusIn);
       area.removeEventListener("focusout", focusOut);
       for (const type of interactions) area.removeEventListener(type, hold);
     };
-  }, [ref, active, rtl]);
+  }, [ref, count, rtl]);
+
+  return copies;
 }
 
 function PostersShowcase() {
@@ -597,7 +715,7 @@ function PostersShowcase() {
     .filter((p) => p.image)
     .slice(0, POSTER_COUNT);
 
-  useDrift(scrollerRef, posters.length > 1, isArabic);
+  const copies = useEndlessDrift(scrollerRef, posters.length, isArabic);
 
   // Payload is the only source, same as everywhere else on this page -- no
   // posters published yet means no section, not a row of empty frames.
@@ -610,7 +728,24 @@ function PostersShowcase() {
   // inconsistency in what a *positive* scrollLeft means inside a
   // dir="rtl" container.
   const nudge = (pixels: number) => {
-    scrollerRef.current?.scrollBy({ left: pixels, behavior: "smooth" });
+    const el = scrollerRef.current;
+    if (!el) return;
+    // Near either end of the copies, step over by one whole set first (it
+    // looks the same there) so the buttons never run out of row.
+    if (copies > 1) {
+      const loop = loopLength(el, posters.length);
+      const forward = isArabic ? pixels < 0 : pixels > 0;
+      const pos = Math.abs(el.scrollLeft);
+      const max = el.scrollWidth - el.clientWidth;
+      const from =
+        forward && pos + Math.abs(pixels) > max
+          ? pos - loop
+          : !forward && pos < Math.abs(pixels)
+            ? pos + loop
+            : pos;
+      if (from !== pos) el.scrollLeft = isArabic ? -from : from;
+    }
+    el.scrollBy({ left: pixels, behavior: "smooth" });
   };
 
   return (
@@ -672,15 +807,21 @@ function PostersShowcase() {
             className="scrollbar-none flex h-full snap-x snap-mandatory scroll-px-4 gap-6 overflow-x-auto px-4 pb-2 sm:scroll-px-6 sm:px-6 md:gap-8 lg:scroll-px-8 lg:px-8"
             dir={isArabic ? "rtl" : "ltr"}
           >
-            {posters.map((poster, index) => (
-              <a
-                key={poster.id}
-                href={poster.fileUrl || poster.image}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="group block h-full aspect-[3/4] shrink-0 snap-start"
-              >
-                {/* The card itself grows on hover, not the picture inside it --
+            {/* The copies after the first only make the loop endless: they are
+                hidden from screen readers and skipped by the Tab key. */}
+            {Array.from({ length: copies }, () => posters)
+              .flat()
+              .map((poster, index) => (
+                <a
+                  key={`${poster.id}-${Math.floor(index / posters.length)}`}
+                  aria-hidden={index >= posters.length || undefined}
+                  tabIndex={index >= posters.length ? -1 : undefined}
+                  href={poster.fileUrl || poster.image}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group block h-full aspect-[3/4] shrink-0 snap-start [translate:var(--drift,0)] will-change-[translate]"
+                >
+                  {/* The card itself grows on hover, not the picture inside it --
                   scaling the frame (not the img) means the image is never
                   zoomed/cropped tighter against its own rounded edge, it just
                   gets bigger as one piece along with the frame around it.
@@ -697,26 +838,26 @@ function PostersShowcase() {
                   of them), so on a phone connection cards used to be invisible
                   -- transparent over the dark band -- until their image
                   arrived, which read as a row with one poster and then nothing. */}
-                <div className="h-full w-full overflow-hidden rounded-2xl bg-white/10 shadow-xl transition-transform duration-500 group-hover:scale-105">
-                  <img
-                    src={poster.image}
-                    srcSet={poster.imageSrcSet}
-                    sizes="(min-width: 768px) 480px, 320px"
-                    alt={isArabic ? (poster.titleAr ?? poster.title) : poster.title}
-                    // All ten used to download at once (~4 MB of PNGs), so
-                    // the first card -- the one you actually see -- shared
-                    // the bandwidth with nine off-screen ones and arrived
-                    // last-ish. Only the first few, the ones on screen when
-                    // the band scrolls in, load up front; the rest wait
-                    // until the row is scrolled toward them.
-                    loading={index < 4 ? "eager" : "lazy"}
-                    fetchPriority={index === 0 ? "high" : "auto"}
-                    decoding="async"
-                    className="h-full w-full object-cover"
-                  />
-                </div>
-              </a>
-            ))}
+                  <div className="h-full w-full overflow-hidden rounded-2xl bg-white/10 shadow-xl transition-transform duration-700 ease-[cubic-bezier(0.22,0.61,0.36,1)] group-hover:scale-105">
+                    <img
+                      src={poster.image}
+                      srcSet={poster.imageSrcSet}
+                      sizes="(min-width: 768px) 480px, 320px"
+                      alt={isArabic ? (poster.titleAr ?? poster.title) : poster.title}
+                      // All ten used to download at once (~4 MB of PNGs), so
+                      // the first card -- the one you actually see -- shared
+                      // the bandwidth with nine off-screen ones and arrived
+                      // last-ish. Only the first few, the ones on screen when
+                      // the band scrolls in, load up front; the rest wait
+                      // until the row is scrolled toward them.
+                      loading={index < 4 ? "eager" : "lazy"}
+                      fetchPriority={index === 0 ? "high" : "auto"}
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
+                </a>
+              ))}
           </div>
 
           {/* Discoverability nudge for pointer users who might not notice

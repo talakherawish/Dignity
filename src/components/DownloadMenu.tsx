@@ -54,6 +54,8 @@ export function DownloadMenu({
   otherFormats,
   label,
   pill = false,
+  buttonClass,
+  menuAt = pill ? "start" : "end",
 }: {
   fileUrl: string;
   fileName?: string;
@@ -64,6 +66,10 @@ export function DownloadMenu({
   label: string;
   /** A "Download" button on a page (a book's), instead of the badge on a card's preview. */
   pill?: boolean;
+  /** Another look for the button, in place of the pill or the dark badge. */
+  buttonClass?: string;
+  /** Which edge of the button its menu lines up with, so it opens over the card. */
+  menuAt?: "start" | "end";
 }) {
   const { isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
@@ -130,10 +136,16 @@ export function DownloadMenu({
     });
   }
 
-  const triggerClass = pill
-    ? PILL_BUTTON
-    : "inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/75";
-  const placeClass = pill ? "relative inline-block" : "absolute top-2 end-2 z-10";
+  const triggerClass =
+    buttonClass ??
+    (pill
+      ? PILL_BUTTON
+      : "inline-flex h-8 w-8 items-center justify-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/75");
+  const placeClass = pill
+    ? "relative inline-block"
+    : "absolute top-2 end-2 " +
+      (buttonClass ? "sm:top-3 sm:end-3 " : "") +
+      (open ? "z-30" : "z-10");
   const icon = (
     <>
       <Download className="h-3.5 w-3.5" />
@@ -176,8 +188,9 @@ export function DownloadMenu({
         <div
           role="menu"
           className={
-            "absolute z-20 min-w-48 overflow-hidden rounded-md border border-border bg-card py-1 shadow-lg " +
-            (pill ? "top-12 start-0" : "top-10 end-0")
+            "absolute z-20 min-w-40 overflow-hidden rounded-md border border-border bg-card py-1 shadow-lg " +
+            (pill ? "top-12 " : "top-10 ") +
+            (menuAt === "start" ? "start-0" : "end-0")
           }
           dir={isArabic ? "rtl" : "ltr"}
         >

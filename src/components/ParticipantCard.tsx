@@ -26,13 +26,13 @@ export function ParticipantCard({
   return (
     <button
       onClick={onClick}
-      className="group text-center border border-border rounded-md overflow-hidden bg-card hover:border-accent/40 hover:shadow-md transition-all duration-200 cursor-pointer w-full flex flex-col"
+      className="group text-center border border-border rounded-md overflow-hidden bg-card hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] transition-shadow duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)] cursor-pointer w-full flex flex-col"
     >
       {/* The grid never shows a photo, even when one exists — it only
           appears in the modal once someone clicks through. Keeps every card
           the same compact height regardless of who has a picture on file. */}
       <div className="px-4 py-4 flex-1">
-        <div className="font-serif text-base text-primary leading-tight group-hover:text-accent transition-colors">
+        <div className="font-serif text-base text-primary leading-tight group-hover:text-accent transition-colors duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)]">
           <Highlighted text={isAr ? participant.nameAr : participant.name} needles={needles} />
         </div>
         <div className="text-xs text-muted-foreground mt-1">
@@ -60,7 +60,7 @@ export function ParticipantCard({
             <Highlighted text={match.bioSnippet} needles={needles} />
           </p>
         )}
-        <div className="text-[11px] font-medium text-green-600 mt-1.5 h-4 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+        <div className="text-[11px] font-medium text-green-600 mt-1.5 h-4 opacity-0 group-hover:opacity-100 transition-opacity duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)]">
           {isArabic ? "اضغط لقراءة المزيد" : "Click to read more"}
         </div>
       </div>

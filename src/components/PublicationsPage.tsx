@@ -1,10 +1,13 @@
 import { useQuery } from "@tanstack/react-query";
+import { BookFeature } from "@/components/BookFeature";
 import { PageLayout, PageHero } from "@/components/PageLayout";
 import {
   PublicationCard,
   PublicationCardGrid,
-  PUBLICATION_GRID_SKELETON,
+  PUBLICATION_COLUMNS,
+  PUBLICATION_LAYOUT,
   type PublicationCardAuthor,
+  type PublicationLayout,
 } from "@/components/PublicationCard";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";
 import {
@@ -186,12 +189,26 @@ const isLandscapeItem = (item: DisplayPublication) =>
     ? isLandscapeSize(item.previewWidth, item.previewHeight)
     : isYoutubeLink(item.linkUrl);
 
-function PublicationsGrid({ items }: { items: DisplayPublication[] }) {
+function PublicationsGrid({
+  items,
+  layout,
+}: {
+  items: DisplayPublication[];
+  layout: PublicationLayout;
+}) {
+  // Side cards all share one shape, so there only the videos go first.
+  const goesFirst =
+    layout === "side" || layout === "entry"
+      ? (item: DisplayPublication) => isYoutubeLink(item.linkUrl)
+      : isLandscapeItem;
   return (
-    <PublicationCardGrid>
-      {landscapeFirst(items, isLandscapeItem, (item) => item.date).map((item) => (
+    <PublicationCardGrid layout={layout}>
+      {landscapeFirst(items, goesFirst, (item) => item.date).map((item) => (
         <PublicationCard
           key={item.id}
+          layout={layout}
+          // Its research line is already the heading above an `entry`.
+          researchLines={layout === "entry" ? undefined : item.researchLines}
           title={item.title}
           titleAr={item.titleAr}
           titleRich={item.titleRich}
@@ -241,7 +258,12 @@ export function PublicationsPage({
   // Payload is the only source. A type with nothing published shows the empty
   // state below rather than a hardcoded stand-in nobody can edit.
   const items: DisplayPublication[] = payloadItems.map(fromPayload);
-  const groups = groupByResearchLine(items, isArabic);
+  const layout = PUBLICATION_LAYOUT[type];
+  // Videos, papers and reports are split by research line. On the other pages a heading
+  // per line, often over a single item, was most of the page's length; a side
+  // card names its lines itself.
+  const grouped = layout === "card" || layout === "entry";
+  const groups = grouped ? groupByResearchLine(items, isArabic) : [];
 
   return (
     <PageLayout>
@@ -252,11 +274,14 @@ export function PublicationsPage({
       />
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {isLoading ? (
-          <div className={PUBLICATION_GRID_SKELETON}>
+          <div className={PUBLICATION_COLUMNS[layout]}>
             {[1, 2, 3, 4].map((n) => (
               <div
                 key={n}
-                className="border border-border rounded-sm h-96 bg-secondary/30 animate-pulse"
+                className={
+                  "border border-border rounded-sm bg-secondary/30 animate-pulse " +
+                  { side: "h-44", entry: "h-52", cover: "aspect-[1/1.3]", card: "h-96" }[layout]
+                }
               />
             ))}
           </div>
@@ -264,14 +289,27 @@ export function PublicationsPage({
           <p className="text-sm text-muted-foreground py-12 text-center">
             {t("publications.empty")}
           </p>
+        ) : type === "books" ? (
+          <div className="space-y-16">
+            {payloadItems.map((book) => (
+              <BookFeature key={book.id} book={book} />
+            ))}
+          </div>
+        ) : !grouped ? (
+          <PublicationsGrid items={items} layout={layout} />
         ) : (
           <div className="space-y-12">
             {groups.map((group) => (
               <div key={group.key}>
-                <h2 className="font-serif text-2xl text-primary mb-5 pb-3 border-b border-border/60">
+                <h2
+                  className={
+                    "font-serif text-2xl text-primary mb-5 " +
+                    (layout === "entry" ? "text-start" : "pb-3 border-b border-border/60")
+                  }
+                >
                   {isArabic ? (group.titleAr ?? group.title) : group.title}
                 </h2>
-                <PublicationsGrid items={group.items} />
+                <PublicationsGrid items={group.items} layout={layout} />
               </div>
             ))}
           </div>

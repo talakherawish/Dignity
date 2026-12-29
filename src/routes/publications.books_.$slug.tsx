@@ -1,6 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { FileText } from "lucide-react";
+import { BOOK_READER_ID } from "@/components/BookFeature";
 import { DownloadMenu } from "@/components/DownloadMenu";
 import { PageLayout } from "@/components/PageLayout";
 import { ParticipantLink } from "@/components/ParticipantModal";
@@ -167,7 +168,7 @@ function Book({ book }: { book: PayloadPublication }) {
       )}
 
       {fileUrl && file?.mimeType === "application/pdf" && (
-        <section className="mt-12">
+        <section id={BOOK_READER_ID} className="mt-12 scroll-mt-28">
           <h2 className="mb-6 font-serif text-2xl text-primary md:text-3xl">
             {isArabic ? "معاينة" : "Preview"}
           </h2>
