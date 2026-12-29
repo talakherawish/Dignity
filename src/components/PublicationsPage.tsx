@@ -1,6 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { BookFeature } from "@/components/BookFeature";
+import { BrochureGrid } from "@/components/BrochureGrid";
 import { PageLayout, PageHero } from "@/components/PageLayout";
+import { PosterGallery, PosterGallerySkeleton } from "@/components/PosterGallery";
 import {
   PublicationCard,
   PublicationCardGrid,
@@ -9,6 +11,7 @@ import {
   type PublicationCardAuthor,
   type PublicationLayout,
 } from "@/components/PublicationCard";
+import { ThesesByYear } from "@/components/ThesesByYear";
 import { useLanguage, type TranslationKey } from "@/contexts/LanguageContext";
 import {
   mediaSrcSet,
@@ -30,7 +33,7 @@ import { isLandscapeSize, landscapeFirst } from "@/lib/ordering";
 type ResearchLineRef = { id: string; title: string; titleAr?: string };
 
 /** Normalized shape both Payload docs and hardcoded fallback items get mapped into. */
-type DisplayPublication = {
+export type DisplayPublication = {
   id: string;
   title: string;
   titleAr?: string;
@@ -259,10 +262,10 @@ export function PublicationsPage({
   // state below rather than a hardcoded stand-in nobody can edit.
   const items: DisplayPublication[] = payloadItems.map(fromPayload);
   const layout = PUBLICATION_LAYOUT[type];
-  // Videos, papers and reports are split by research line. On the other pages a heading
+  // Videos, papers, reports and brochures are split by research line. On the other pages a heading
   // per line, often over a single item, was most of the page's length; a side
   // card names its lines itself.
-  const grouped = layout === "card" || layout === "entry";
+  const grouped = layout === "card" || layout === "entry" || type === "brochures";
   const groups = grouped ? groupByResearchLine(items, isArabic) : [];
 
   return (
@@ -273,7 +276,9 @@ export function PublicationsPage({
         title={t(titleKey)}
       />
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-        {isLoading ? (
+        {isLoading && type === "posters" ? (
+          <PosterGallerySkeleton />
+        ) : isLoading ? (
           <div className={PUBLICATION_COLUMNS[layout]}>
             {[1, 2, 3, 4].map((n) => (
               <div
@@ -295,6 +300,10 @@ export function PublicationsPage({
               <BookFeature key={book.id} book={book} />
             ))}
           </div>
+        ) : type === "theses" ? (
+          <ThesesByYear theses={items} />
+        ) : type === "posters" ? (
+          <PosterGallery posters={items} />
         ) : !grouped ? (
           <PublicationsGrid items={items} layout={layout} />
         ) : (
@@ -304,12 +313,16 @@ export function PublicationsPage({
                 <h2
                   className={
                     "font-serif text-2xl text-primary mb-5 " +
-                    (layout === "entry" ? "text-start" : "pb-3 border-b border-border/60")
+                    (layout === "card" ? "pb-3 border-b border-border/60" : "text-start")
                   }
                 >
                   {isArabic ? (group.titleAr ?? group.title) : group.title}
                 </h2>
-                <PublicationsGrid items={group.items} layout={layout} />
+                {type === "brochures" ? (
+                  <BrochureGrid items={group.items} />
+                ) : (
+                  <PublicationsGrid items={group.items} layout={layout} />
+                )}
               </div>
             ))}
           </div>

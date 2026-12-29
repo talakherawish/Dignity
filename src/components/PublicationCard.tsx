@@ -60,7 +60,7 @@ const VIDEO_CARD_WIDTH = "w-full sm:w-[calc(50%-0.75rem)]";
  * - `entry`: `side` with one rounded outline around the whole entry, the cover
  *   filling it edge to edge and the text centred beside it; its page is split by research
  *   line. For papers and reports.
- * - `cover`: a small cover with the title under it, six to a row. For things
+ * - `cover`: a small cover with the title centred under it, six to a row. For things
  *   known by their picture: posters and brochures.
  * - `card`: the full-height card, for videos and press clippings.
  *
@@ -87,7 +87,8 @@ const SHADOW_EASE =
 export const PUBLICATION_COLUMNS: Record<PublicationLayout, string> = {
   side: "grid grid-cols-1 lg:grid-cols-2 gap-5",
   entry: "grid grid-cols-1 lg:grid-cols-2 gap-6",
-  cover: "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-6 gap-y-8",
+  cover:
+    "grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-x-4 sm:gap-x-6 gap-y-14",
   card: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6",
 };
 
@@ -513,12 +514,12 @@ export function PublicationCard({
     return (
       <div
         className={
-          "group relative min-w-0 text-start " +
+          "group relative min-w-0 " +
           (side
             ? (entry ? "rounded-xl min-h-40 sm:min-h-52 " : "rounded-sm min-h-36 sm:min-h-44 ") +
-              "flex border border-border bg-card hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] " +
+              "flex text-start border border-border bg-card hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] " +
               SHADOW_EASE
-            : "flex flex-col") +
+            : "flex flex-col text-center") +
           (canOpenFile ? " cursor-pointer" : "")
         }
         {...openProps}
@@ -597,13 +598,23 @@ export function PublicationCard({
           )}
           {foot && (
             <div
-              className={"flex items-end justify-between gap-3 pt-2.5" + (entry ? "" : " mt-auto")}
+              className={
+                "flex items-end gap-3 pt-2.5 " +
+                (side ? "justify-between" : "justify-center") +
+                (entry ? "" : " mt-auto")
+              }
             >
-              <p className="font-serif text-xs text-muted-foreground">
+              <p
+                className={
+                  "font-serif text-xs text-muted-foreground" + (side ? "" : " empty:hidden")
+                }
+              >
                 {lines.join(isAr ? "، " : ", ")}
               </p>
               {(!entry && action) ||
-                (attachmentMissing && <TranslationNotice compact className="text-end" />)}
+                (attachmentMissing && (
+                  <TranslationNotice compact className={side ? "text-end" : ""} />
+                ))}
             </div>
           )}
         </div>
@@ -618,7 +629,8 @@ export function PublicationCard({
     <div
       className={
         (isVideo ? VIDEO_CARD_WIDTH : CARD_WIDTH) +
-        " relative border border-border rounded-sm bg-card overflow-hidden hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] flex flex-col " +
+        (isVideo || (linkUrl && !fileUrl) ? " rounded-xl" : " rounded-sm") +
+        " relative border border-border bg-card overflow-hidden hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] flex flex-col " +
         SHADOW_EASE +
         (canOpenFile ? " cursor-pointer" : "")
       }
@@ -626,26 +638,39 @@ export function PublicationCard({
     >
       {well}
 
-      <div className="p-5 flex flex-col flex-1 text-start">
-        {(date || displayAuthor || authorTags) && (
-          <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-semibold mb-1.5">
-            {date && <div>{formatDate(date, isAr ? "ar" : "en")}</div>}
-            {/* normal-case: a person's name isn't a label like the date above
+      {/* A video's button sits beside its title, not in a row of its own, so
+          the strip under the picture is only as tall as its text. */}
+      <div
+        className={
+          "text-start " +
+          (isVideo ? "flex items-center gap-3 px-4 py-3" : "p-5 flex flex-col flex-1")
+        }
+      >
+        <div className={isVideo ? "min-w-0 flex-1" : undefined}>
+          {(date || displayAuthor || authorTags) && (
+            <div className="text-[11px] uppercase tracking-widest text-muted-foreground font-semibold mb-1.5">
+              {date && <div>{formatDate(date, isAr ? "ar" : "en")}</div>}
+              {/* normal-case: a person's name isn't a label like the date above
                 it -- shouting it in caps reads as wrong, not stylised. */}
-            {authors && <div className="normal-case font-serif">{authors}</div>}
-          </div>
-        )}
+              {authors && <div className="normal-case font-serif">{authors}</div>}
+            </div>
+          )}
 
-        {/* text-balance evens out the last line; hyphens-auto and break-words
+          {/* text-balance evens out the last line; hyphens-auto and break-words
             keep a word longer than the column (e.g. "Decolonizing") from
             overflowing it. The document language is on <html>, which is what
             hyphenation resolves against. */}
-        <Heading className="font-serif text-sm text-primary leading-snug text-balance hyphens-auto break-words">
-          {titleText}
-        </Heading>
+          <Heading className="font-serif text-sm text-primary leading-snug text-balance hyphens-auto break-words">
+            {titleText}
+          </Heading>
+        </div>
 
         {action ? (
-          <div className="mt-auto pt-4 flex justify-end">{action}</div>
+          isVideo ? (
+            action
+          ) : (
+            <div className="mt-auto pt-4 flex justify-end">{action}</div>
+          )
         ) : (
           attachmentMissing && <TranslationNotice compact className="mt-auto pt-4 text-end" />
         )}
