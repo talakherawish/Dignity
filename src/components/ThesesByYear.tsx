@@ -31,6 +31,9 @@ function groupByYear(items: DisplayPublication[]): YearGroup[] {
 }
 
 const EASE = "duration-500 ease-[cubic-bezier(0.22,0.61,0.36,1)] motion-reduce:transition-none";
+/** On a wide screen the year and each title sit in boxes of this one height (two
+ * lines of title), centred in them, so the year is level with the title. */
+const TITLE_BOX = "lg:flex lg:min-h-[5.75rem] lg:items-center";
 const PILL = `inline-flex h-9 items-center gap-2 rounded-full border border-foreground/30 px-5 text-sm text-primary transition-colors ${EASE} hover:border-accent hover:text-accent`;
 
 export function ThesesByYear({ theses }: { theses: DisplayPublication[] }) {
@@ -68,12 +71,14 @@ export function ThesesByYear({ theses }: { theses: DisplayPublication[] }) {
   return (
     <div
       dir={isArabic ? "rtl" : "ltr"}
-      className="lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-16"
+      // Equal space either side of the theses puts them in the middle of the page;
+      // the year takes the space before them.
+      className="mx-auto max-w-2xl lg:grid lg:max-w-none lg:grid-cols-[1fr_minmax(0,36rem)_1fr] lg:gap-x-12 xl:grid-cols-[1fr_minmax(0,42rem)_1fr]"
     >
       {/* Decoration: each year is also its own section's heading, below. */}
       <div
         aria-hidden="true"
-        className="sticky top-[65px] z-10 self-start bg-background py-3 font-serif text-5xl leading-none text-primary sm:top-[85px] sm:text-6xl lg:top-[30vh] lg:py-0"
+        className={`sticky top-[65px] z-10 self-start bg-background py-3 font-serif text-5xl leading-none text-primary sm:top-[85px] sm:text-6xl lg:top-[30vh] lg:justify-self-end lg:py-0 ${TITLE_BOX}`}
       >
         <RollingNumber value={groups[Math.min(active, count - 1)]?.year ?? ""} />
       </div>
@@ -85,7 +90,7 @@ export function ThesesByYear({ theses }: { theses: DisplayPublication[] }) {
               sections.current[index] = el;
             }}
             // Tall enough that each year has its own moment, even with one thesis.
-            className="flex min-h-[45vh] flex-col justify-center gap-12 py-10 lg:min-h-[55vh] lg:justify-start lg:pt-5"
+            className="flex min-h-[45vh] flex-col justify-center gap-12 py-10 lg:min-h-[55vh] lg:justify-start lg:pt-0"
           >
             <h2 className="sr-only">{group.year || (isArabic ? "بلا تاريخ" : "Undated")}</h2>
             {group.items.map((thesis) => (
@@ -111,8 +116,10 @@ function Thesis({ thesis }: { thesis: DisplayPublication }) {
   const heading = <FormattedText rich={titleRich} text={title} />;
 
   return (
-    <article className="max-w-2xl">
-      <h3 className="font-serif text-2xl leading-snug text-pretty break-words text-primary sm:text-3xl sm:leading-snug">
+    <article>
+      <h3
+        className={`font-serif text-2xl leading-snug text-pretty break-words text-primary sm:text-3xl sm:leading-snug lg:text-2xl lg:leading-snug xl:text-3xl xl:leading-snug ${TITLE_BOX}`}
+      >
         {file.value ? (
           <button
             type="button"
