@@ -68,12 +68,12 @@ export function ThesesByYear({ theses }: { theses: DisplayPublication[] }) {
   return (
     <div
       dir={isArabic ? "rtl" : "ltr"}
-      className="lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-20"
+      className="lg:grid lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-x-16"
     >
       {/* Decoration: each year is also its own section's heading, below. */}
       <div
         aria-hidden="true"
-        className="sticky top-[65px] z-10 self-start bg-background py-3 font-serif text-8xl leading-none text-primary sm:top-[85px] sm:text-9xl lg:top-[30vh] lg:py-0 lg:text-[9rem] xl:text-[11rem]"
+        className="sticky top-[65px] z-10 self-start bg-background py-3 font-serif text-5xl leading-none text-primary sm:top-[85px] sm:text-6xl lg:top-[30vh] lg:py-0"
       >
         <RollingNumber value={groups[Math.min(active, count - 1)]?.year ?? ""} />
       </div>
@@ -85,7 +85,7 @@ export function ThesesByYear({ theses }: { theses: DisplayPublication[] }) {
               sections.current[index] = el;
             }}
             // Tall enough that each year has its own moment, even with one thesis.
-            className="flex min-h-[45vh] flex-col justify-center gap-12 py-10 lg:min-h-[55vh] lg:justify-start lg:pt-3"
+            className="flex min-h-[45vh] flex-col justify-center gap-12 py-10 lg:min-h-[55vh] lg:justify-start lg:pt-5"
           >
             <h2 className="sr-only">{group.year || (isArabic ? "بلا تاريخ" : "Undated")}</h2>
             {group.items.map((thesis) => (

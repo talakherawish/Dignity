@@ -311,7 +311,7 @@ export function PublicationCard({
     (side
       ? "absolute inset-0 " + (entry ? "rounded-s-[11px] " : "")
       : layout === "cover"
-        ? "aspect-[1/1.3] border border-border rounded-sm "
+        ? "aspect-[1/1.3] border border-border rounded-xl "
         : (knownRatio
             ? ""
             : isVideo
@@ -533,7 +533,7 @@ export function PublicationCard({
                 ? "w-[108px] sm:w-[147px]" // a page's own proportions at the entry's usual height
                 : side
                   ? "w-[100px] sm:w-[132px] border-e border-border"
-                  : "w-full rounded-sm group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] " +
+                  : "w-full rounded-xl group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)] " +
                     SHADOW_EASE)
             }
           >

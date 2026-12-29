@@ -48,7 +48,7 @@ export function BrochureGrid({ items }: { items: PictureItem[] }) {
               <div
                 onClick={open}
                 style={{ aspectRatio: ratio }}
-                className={`flex cursor-pointer items-center justify-center overflow-hidden rounded-sm bg-secondary/20 transition-shadow ${EASE} group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)]`}
+                className={`flex cursor-pointer items-center justify-center overflow-hidden rounded-xl bg-secondary/20 transition-shadow ${EASE} group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)]`}
               >
                 {image.url ? (
                   <img

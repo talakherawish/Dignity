@@ -22,7 +22,7 @@ export function PosterGallerySkeleton() {
   return (
     <div className={COLUMNS}>
       {[1, 2, 3, 4].map((n) => (
-        <div key={n} className="aspect-[5/7] animate-pulse rounded-sm bg-secondary/30" />
+        <div key={n} className="aspect-[5/7] animate-pulse rounded-xl bg-secondary/30" />
       ))}
     </div>
   );
@@ -47,7 +47,7 @@ export function PosterGallery({ posters }: { posters: PictureItem[] }) {
                 className="block w-full cursor-zoom-in text-center"
               >
                 <span
-                  className={`flex aspect-[5/7] items-center justify-center overflow-hidden transition-shadow ${EASE} group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)]`}
+                  className={`flex aspect-[5/7] items-center justify-center overflow-hidden rounded-xl transition-shadow ${EASE} group-hover:shadow-[0_16px_36px_-12px_rgba(0,0,0,0.3)]`}
                 >
                   {image.url ? (
                     <img
