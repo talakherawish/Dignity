@@ -38,6 +38,9 @@ export function PageIntro({
   untranslated: boolean;
 }) {
   const { isArabic } = useLanguage();
+  // The write-up sits in the About page's centred column: its max-w-3xl less
+  // its side padding, which the page's own wrapper already supplies here.
+  const column = " mx-auto max-w-[45rem] lg:max-w-[44rem]";
 
   return (
     <>
@@ -64,12 +67,15 @@ export function PageIntro({
       {hasProse(body) ? (
         <RichText
           value={body}
-          className="mt-8 space-y-5 text-sm text-foreground leading-relaxed opacity-0 animate-[fadeIn_0.8s_ease-in-out_0.3s_forwards]"
+          className={
+            "mt-8 space-y-5 text-sm text-foreground leading-relaxed opacity-0 animate-[fadeIn_0.8s_ease-in-out_0.3s_forwards]" +
+            column
+          }
         />
       ) : untranslated ? (
-        <TranslationNotice className="mt-8" />
+        <TranslationNotice className={"mt-8" + column} />
       ) : (
-        <p className="mt-8 text-sm text-muted-foreground">
+        <p className={"mt-8 text-sm text-muted-foreground" + column}>
           {isArabic ? "المحتوى قادم قريباً." : "Content coming soon."}
         </p>
       )}
